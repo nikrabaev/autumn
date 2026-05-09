@@ -1,4 +1,4 @@
-import type { PaddleBillingContext } from "@autumn/shared";
+import type { FullCustomer, PaddleBillingContext } from "@autumn/shared";
 import { ProcessorType } from "@autumn/shared";
 import { createPaddleClient } from "@/external/paddle/paddleClient";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
@@ -7,8 +7,10 @@ import { fetchPaddleSubscriptionForBilling } from "./fetchPaddleSubscriptionForB
 
 export const setupPaddleBillingContext = async ({
 	ctx,
+	fullCustomer,
 }: {
 	ctx: AutumnContext;
+	fullCustomer: FullCustomer;
 }): Promise<PaddleBillingContext> => {
 	const paddleClient = createPaddleClient({
 		organization: ctx.org,
@@ -17,6 +19,7 @@ export const setupPaddleBillingContext = async ({
 
 	const paddleCustomer = await fetchPaddleCustomerForBilling({
 		ctx,
+		fullCustomer,
 		paddleClient,
 	});
 
