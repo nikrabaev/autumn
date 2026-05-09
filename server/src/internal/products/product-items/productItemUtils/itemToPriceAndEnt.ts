@@ -36,6 +36,39 @@ import {
 	isPriceItem,
 } from "./getItemType.js";
 
+const pickPaddleIds = ({
+	item,
+	curPrice,
+}: {
+	item: ProductItem;
+	curPrice?: Price;
+}): {
+	paddle_price_id?: string | null;
+	sandbox_paddle_price_id?: string | null;
+} => {
+	const fromItem = item.price_config as
+		| { paddle_price_id?: string | null; sandbox_paddle_price_id?: string | null }
+		| undefined;
+	const fromCur = curPrice?.config as
+		| { paddle_price_id?: string | null; sandbox_paddle_price_id?: string | null }
+		| undefined;
+
+	// item.price_config wins when explicitly provided; fall back to existing DB value.
+	const paddleId =
+		fromItem?.paddle_price_id !== undefined
+			? fromItem.paddle_price_id
+			: fromCur?.paddle_price_id;
+	const sandboxPaddleId =
+		fromItem?.sandbox_paddle_price_id !== undefined
+			? fromItem.sandbox_paddle_price_id
+			: fromCur?.sandbox_paddle_price_id;
+
+	return {
+		paddle_price_id: paddleId,
+		sandbox_paddle_price_id: sandboxPaddleId,
+	};
+};
+
 const getResetUsage = ({
 	item,
 	feature,
@@ -71,6 +104,8 @@ const toPrice = ({
 	newVersion?: boolean;
 	curPrice?: Price;
 }) => {
+	const paddleIds = pickPaddleIds({ item, curPrice });
+
 	const config: FixedPriceConfig = {
 		type: PriceType.Fixed,
 		amount: notNullish(item.price) ? item.price : item.tiers![0].amount,
@@ -79,6 +114,8 @@ const toPrice = ({
 		stripe_product_id: null,
 		feature_id: null,
 		internal_feature_id: null,
+		paddle_price_id: paddleIds.paddle_price_id ?? undefined,
+		sandbox_paddle_price_id: paddleIds.sandbox_paddle_price_id ?? undefined,
 	};
 
 	let price: Price = {
@@ -222,6 +259,8 @@ const toFeatureAndPrice = ({
 
 	const entInterval = itemToEntInterval({ item });
 
+	const paddleIds = pickPaddleIds({ item, curPrice });
+
 	const config: UsagePriceConfig = {
 		type: PriceType.Usage,
 
@@ -250,6 +289,8 @@ const toFeatureAndPrice = ({
 				}) as UsageTier[]),
 		interval: itemToBillingInterval({ item }) as BillingInterval,
 		interval_count: item.interval_count || 1,
+		paddle_price_id: paddleIds.paddle_price_id ?? undefined,
+		sandbox_paddle_price_id: paddleIds.sandbox_paddle_price_id ?? undefined,
 	};
 
 	const canProrate = itemCanBeProrated({ item, features });
