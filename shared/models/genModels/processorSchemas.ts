@@ -112,11 +112,31 @@ export const UpsertRevenueCatProcessorConfigSchema = z.object({
 });
 
 /**
+ * Organization-level Paddle processor configuration
+ */
+export const PaddleProcessorConfigSchema = z.object({
+	api_key: z.string(),
+	sandbox_api_key: z.string().optional(),
+	webhook_secret: z.string(),
+	sandbox_webhook_secret: z.string().optional(),
+	success_url: z.string().optional(),
+	sandbox_success_url: z.string().optional(),
+});
+
+export const UpsertPaddleProcessorConfigSchema = z.object({
+	api_key: z.string().min(8).optional(),
+	sandbox_api_key: z.string().min(8).optional(),
+	webhook_secret: z.string().min(8).optional(),
+	sandbox_webhook_secret: z.string().min(8).optional(),
+});
+
+/**
  * Container for all processor configurations at organization level
  */
 export const ProcessorConfigsSchema = z.object({
 	vercel: VercelProcessorConfigSchema.optional(),
 	revenuecat: RevenueCatProcessorConfigSchema.optional(),
+	paddle: PaddleProcessorConfigSchema.optional(),
 });
 
 export const ExternalSubIDSchema = z.object({
@@ -137,5 +157,9 @@ export type RevenueCatProcessorConfig = z.infer<
 >;
 export type UpsertRevenueCatProcessorConfig = z.infer<
 	typeof UpsertRevenueCatProcessorConfigSchema
+>;
+export type PaddleProcessorConfig = z.infer<typeof PaddleProcessorConfigSchema>;
+export type UpsertPaddleProcessorConfig = z.infer<
+	typeof UpsertPaddleProcessorConfigSchema
 >;
 export type ProcessorConfigs = z.infer<typeof ProcessorConfigsSchema>;

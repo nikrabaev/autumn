@@ -3,13 +3,17 @@ import {
 	type FullCusEntWithFullCusProduct,
 	type FullCustomer,
 	InternalError,
+	type StripeBillingPlan,
 	isUsageBasedAllocatedCustomerEntitlement,
 	RecaseError,
 } from "@autumn/shared";
 import { voidStripeInvoiceIfOpen } from "@/external/stripe/invoices/operations/voidStripeInvoiceIfOpen";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { executeBillingPlan } from "@/internal/billing/v2/execute/executeBillingPlan";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan";
 import { logStripeBillingResult } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingResult";
 import { logAutumnBillingPlan } from "@/internal/billing/v2/utils/logs/logAutumnBillingPlan";
@@ -62,12 +66,15 @@ export const createAllocatedInvoice = async ({
 
 	logAutumnBillingPlan({ ctx, plan, billingContext });
 
-	// Evaluate stripe billing plan
-	const stripeBillingPlan = await evaluateStripeBillingPlan({
+	// Evaluate provider billing plan
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const stripeBillingPlan = (await getProvider({
+		type: providerType,
+	}).evaluateBillingPlan({
 		ctx,
 		billingContext,
 		autumnBillingPlan: plan,
-	});
+	})) as StripeBillingPlan;
 
 	logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 

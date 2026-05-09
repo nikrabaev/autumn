@@ -2,13 +2,17 @@ import {
 	CheckoutStatus,
 	type DeferredAutumnBillingPlanData,
 	type Metadata,
+	type StripeBillingPlanResult,
 } from "@autumn/shared";
 import type Stripe from "stripe";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { persistDeferredCreateSchedule } from "@/internal/billing/v2/actions/createSchedule/utils/persistDeferredCreateSchedule";
 import { addStripeSubscriptionIdToBillingPlan } from "@/internal/billing/v2/execute/addStripeSubscriptionIdToBillingPlan";
 import { executeAutumnBillingPlan } from "@/internal/billing/v2/execute/executeAutumnBillingPlan";
-import { executeStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/execute/executeStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { checkoutActions, checkoutRepo } from "@/internal/checkouts";
 import { deleteCachedFullCustomer } from "@/internal/customers/cusUtils/fullCustomerCacheUtils/deleteCachedFullCustomer";
 import { MetadataService } from "@/internal/metadata/MetadataService";
@@ -39,13 +43,16 @@ export const executeDeferredBillingPlan = async ({
 		},
 	});
 
-	// Execute stripe billing plan (resume from where we left off)
-	const stripeBillingResult = await executeStripeBillingPlan({
+	// Execute provider billing plan (resume from where we left off)
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const stripeBillingResult = (await getProvider({
+		type: providerType,
+	}).executeBillingPlan({
 		ctx,
 		billingPlan,
 		billingContext,
 		resumeAfter,
-	});
+	})) as StripeBillingPlanResult;
 
 	if (stripeSubscription) {
 		addStripeSubscriptionIdToBillingPlan({

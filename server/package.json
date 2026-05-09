@@ -74,6 +74,7 @@
 		"@opentelemetry/sdk-metrics": "2.0.1",
 		"@opentelemetry/sdk-node": "^0.202.0",
 		"@opentelemetry/sdk-trace-base": "^2.6.0",
+		"@paddle/paddle-node-sdk": "^3.6.1",
 		"@posthog/ai": "^7.4.2",
 		"@puzzmo/revenue-cat-webhook-types": "^1.1.0",
 		"@react-email/components": "^0.0.42",

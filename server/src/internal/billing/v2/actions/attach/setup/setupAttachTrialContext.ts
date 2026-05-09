@@ -4,9 +4,9 @@ import {
 	type FullCustomer,
 	type FullProduct,
 	isProductPaidAndRecurring,
+	type ProviderSubscriptionInfo,
 	type TrialContext,
 } from "@autumn/shared";
-import type Stripe from "stripe";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import {
 	applyProductTrialConfig,
@@ -20,7 +20,7 @@ import { isAttachUpgrade } from "../utils/isAttachUpgrade";
  *
  * Logic:
  * 1. If free_trial param passed → Use it (null removes trial, value sets fresh trial)
- * 2. If NOT upgrade AND stripeSubscription exists → Inherit from subscription
+ * 2. If NOT upgrade AND subscription exists → Inherit from subscription
  * 3. Otherwise (upgrade OR fresh attach) → Apply product's trial config with dedup
  */
 export const setupAttachTrialContext = async ({
@@ -33,7 +33,7 @@ export const setupAttachTrialContext = async ({
 	currentContext: {
 		fullCustomer: FullCustomer;
 		attachProduct: FullProduct;
-		stripeSubscription?: Stripe.Subscription;
+		providerSubscription?: ProviderSubscriptionInfo;
 		currentEpochMs: number;
 		currentCustomerProduct?: FullCusProduct;
 	};
@@ -41,7 +41,7 @@ export const setupAttachTrialContext = async ({
 	const {
 		fullCustomer,
 		attachProduct,
-		stripeSubscription,
+		providerSubscription,
 		currentEpochMs,
 		currentCustomerProduct,
 	} = currentContext;
@@ -50,7 +50,7 @@ export const setupAttachTrialContext = async ({
 	if (params.customize?.free_trial !== undefined) {
 		return handleFreeTrialParam({
 			freeTrialParams: params.customize.free_trial,
-			stripeSubscription,
+			providerSubscription,
 			fullProduct: attachProduct,
 			currentEpochMs,
 		});
@@ -62,10 +62,10 @@ export const setupAttachTrialContext = async ({
 		attachProduct,
 	});
 
-	// If there's current stripe subscription and no upgrade, inherit trial from stripe subscription...
+	// If there's current subscription and no upgrade, inherit trial from subscription...
 	const newProductIsPaidRecurring = isProductPaidAndRecurring(attachProduct);
-	if (newProductIsPaidRecurring && stripeSubscription && !isUpgrade) {
-		return inheritTrialFromSubscription({ stripeSubscription });
+	if (newProductIsPaidRecurring && providerSubscription && !isUpgrade) {
+		return inheritTrialFromSubscription({ providerSubscription });
 	}
 
 	// // For free products, inherit trial from current customer product
@@ -81,7 +81,7 @@ export const setupAttachTrialContext = async ({
 		ctx,
 		fullProduct: attachProduct,
 		fullCustomer,
-		stripeSubscription,
+		providerSubscription,
 		currentEpochMs,
 	});
 };

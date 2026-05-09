@@ -3,10 +3,14 @@ import type {
 	BillingResult,
 	MultiAttachBillingContext,
 	MultiAttachParamsV0,
+	StripeBillingPlan,
 } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { executeBillingPlan } from "@/internal/billing/v2/execute/executeBillingPlan";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan";
 import { logStripeBillingResult } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingResult";
 import { logAutumnBillingPlan } from "@/internal/billing/v2/utils/logs/logAutumnBillingPlan";
@@ -54,13 +58,16 @@ export async function multiAttach({
 
 	logAutumnBillingPlan({ ctx, plan: autumnBillingPlan, billingContext });
 
-	// 4. Evaluate Stripe billing plan
-	const stripeBillingPlan = await evaluateStripeBillingPlan({
+	// 4. Evaluate provider billing plan
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const stripeBillingPlan = (await getProvider({
+		type: providerType,
+	}).evaluateBillingPlan({
 		ctx,
 		billingContext,
 		autumnBillingPlan,
 		checkoutMode: billingContext.checkoutMode,
-	});
+	})) as StripeBillingPlan;
 
 	logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 

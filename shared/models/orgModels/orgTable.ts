@@ -1,4 +1,7 @@
-import type { ProcessorConfigs } from "@models/genModels/processorSchemas.js";
+import type {
+	PaddleProcessorConfig,
+	ProcessorConfigs,
+} from "@models/genModels/processorSchemas.js";
 import { sql } from "drizzle-orm";
 import {
 	boolean,
@@ -86,6 +89,13 @@ export const organizations = pgTable(
 		// 	.notNull(),
 
 		processor_configs: jsonb("processor_configs").$type<ProcessorConfigs>(),
+
+		// Paddle
+		paddle_config: jsonb("paddle_config").$type<PaddleProcessorConfig>(),
+		paddle_connected: boolean("paddle_connected").default(false),
+
+		// Provider selection
+		billing_provider: text("billing_provider").default("stripe"),
 
 		test_pkey: text("test_pkey"),
 		live_pkey: text("live_pkey"),

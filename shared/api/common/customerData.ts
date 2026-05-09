@@ -33,6 +33,10 @@ export const CustomerDataSchema = z
 		stripe_id: z.string().nullish().meta({
 			description: "Stripe customer ID if you already have one",
 		}),
+		provider_id: z.string().nullish().meta({
+			description:
+				"Provider customer ID if you already have one (Stripe, Paddle, etc.)",
+		}),
 
 		create_in_stripe: z.boolean().optional().meta({
 			description: "Whether to create the customer in Stripe",

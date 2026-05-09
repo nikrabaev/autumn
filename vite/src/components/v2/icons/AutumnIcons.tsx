@@ -365,6 +365,30 @@ const FreeTrialIcon = ({
 	);
 };
 
+export const PaddleIcon = ({
+	size = 32,
+	color = "currentColor",
+}: {
+	size?: number;
+	color?: string;
+}) => {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox="0 0 24 24"
+			fill="none"
+			xmlns="http://www.w3.org/2000/svg"
+			aria-label="Paddle"
+		>
+			<path
+				d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.5 15.5v-5l-3 2.5V9l3 2.5V6.5h3c2.49 0 4.5 2.01 4.5 4.5s-2.01 4.5-4.5 4.5h-1v2h-2zm2-5.5h1c1.38 0 2.5-1.12 2.5-2.5S14.88 7 13.5 7h-1v5z"
+				fill={color}
+			/>
+		</svg>
+	);
+};
+
 export const RevenueCatIcon = ({
 	size = 32,
 	color = "currentColor",

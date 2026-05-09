@@ -1,6 +1,6 @@
 import type { ApiEventsListItem } from "@autumn/shared";
 import { epochToDateTime } from "@autumn/shared/api/common/epochUtils";
-import { getTinybirdPipes } from "@/external/tinybird/initTinybird.js";
+import { tinybirdPipes } from "@/external/tinybird/initTinybird.js";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 import { validatePropertyPathForJSON } from "@/internal/analytics/actions/eventValidationUtils.js";
 
@@ -20,8 +20,18 @@ export const listEvents = async ({
 		filter_by?: Record<string, string>;
 	};
 }) => {
-	const pipes = getTinybirdPipes();
 	const { org, env } = ctx;
+
+	if (!tinybirdPipes) {
+		return {
+			list: [] as ApiEventsListItem[],
+			has_more: false,
+			total: 0,
+			offset: params.offset,
+			limit: params.limit,
+		};
+	}
+	const pipes = tinybirdPipes;
 
 	// Convert epoch ms to DateTime strings (if provided)
 	const startDate = params.custom_range?.start

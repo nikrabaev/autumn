@@ -1,5 +1,6 @@
 import type { Checkout, Invoice, PaymentFailureCode } from "@autumn/shared";
 import type Stripe from "stripe";
+import type { ProviderBillingPlanResult } from "../provider/providerTypes";
 
 export interface StripeBillingPlanResult {
 	deferred?: boolean;
@@ -23,5 +24,6 @@ export interface AutumnBillingResult {
 
 export interface BillingResult {
 	stripe: StripeBillingPlanResult;
+	provider?: ProviderBillingPlanResult;
 	autumn?: AutumnBillingResult;
 }

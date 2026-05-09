@@ -17,6 +17,9 @@ export const ApiInvoiceV1Schema = z.object({
 			description: "The billing processor that owns this invoice.",
 			example: "stripe",
 		}),
+	provider_id: z.string().optional().meta({
+		description: "The provider invoice ID (Stripe, Paddle, etc.)",
+	}),
 	status: z.string().meta({
 		description: "The status of the invoice",
 		example: "paid",

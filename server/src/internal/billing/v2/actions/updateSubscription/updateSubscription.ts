@@ -1,5 +1,6 @@
 import {
 	CheckoutAction,
+	type StripeBillingPlan,
 	type UpdateSubscriptionBillingContext,
 	type UpdateSubscriptionBillingContextOverride,
 	type UpdateSubscriptionV1Params,
@@ -10,7 +11,10 @@ import { handleUpdateSubscriptionErrors } from "@/internal/billing/v2/actions/up
 import { logUpdateSubscriptionContext } from "@/internal/billing/v2/actions/updateSubscription/logs/logUpdateSubscriptionContext";
 import { setupUpdateSubscriptionBillingContext } from "@/internal/billing/v2/actions/updateSubscription/setup/setupUpdateSubscriptionBillingContext";
 import { executeBillingPlan } from "@/internal/billing/v2/execute/executeBillingPlan";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan";
 import { logStripeBillingResult } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingResult";
 import { computeAttachPreviewBillingPlan } from "@/internal/billing/v2/utils/billingPlan/preview/computeAttachPreviewBillingPlan";
@@ -56,12 +60,15 @@ export async function updateSubscription({
 	});
 	logAutumnBillingPlan({ ctx, plan: autumnBillingPlan, billingContext });
 
-	// 3. Evaluate Stripe billing plan
-	const stripeBillingPlan = await evaluateStripeBillingPlan({
+	// 3. Evaluate provider billing plan
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const stripeBillingPlan = (await getProvider({
+		type: providerType,
+	}).evaluateBillingPlan({
 		ctx,
 		billingContext,
 		autumnBillingPlan,
-	});
+	})) as StripeBillingPlan;
 	logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 
 	const billingPlan = {
@@ -96,12 +103,12 @@ export async function updateSubscription({
 	) {
 		const autumnCheckoutResult =
 			await createAutumnCheckout<UpdateSubscriptionBillingContext>({
-			ctx,
-			action: CheckoutAction.UpdateSubscription,
-			params,
-			billingContext,
-			billingPlan,
-		});
+				ctx,
+				action: CheckoutAction.UpdateSubscription,
+				params,
+				billingContext,
+				billingPlan,
+			});
 
 		return autumnCheckoutResult;
 	}

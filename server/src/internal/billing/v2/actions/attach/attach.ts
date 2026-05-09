@@ -3,6 +3,7 @@ import {
 	type AttachParamsV1,
 	type BillingContextOverride,
 	CheckoutAction,
+	type StripeBillingPlan,
 } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { computeAttachPlan } from "@/internal/billing/v2/actions/attach/compute/computeAttachPlan";
@@ -11,7 +12,10 @@ import { logAttachContext } from "@/internal/billing/v2/actions/attach/logs/logA
 import { setupAttachBillingContext } from "@/internal/billing/v2/actions/attach/setup/setupAttachBillingContext";
 import { checkCheckoutSessionLock } from "@/internal/billing/v2/actions/locks/checkoutSessionLock/checkCheckoutSessionLock";
 import { executeBillingPlan } from "@/internal/billing/v2/execute/executeBillingPlan";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan";
 import { logStripeBillingResult } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingResult";
 import { computeAttachPreviewBillingPlan } from "@/internal/billing/v2/utils/billingPlan/preview/computeAttachPreviewBillingPlan";
@@ -55,13 +59,16 @@ export async function attach({
 
 	logAutumnBillingPlan({ ctx, plan: autumnBillingPlan, billingContext });
 
-	// 3. Evaluate Stripe billing plan (handles checkout mode internally)
-	const stripeBillingPlan = await evaluateStripeBillingPlan({
+	// 3. Evaluate provider billing plan (handles checkout mode internally)
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const stripeBillingPlan = (await getProvider({
+		type: providerType,
+	}).evaluateBillingPlan({
 		ctx,
 		billingContext,
 		autumnBillingPlan,
 		checkoutMode: billingContext.checkoutMode,
-	});
+	})) as StripeBillingPlan;
 
 	logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 

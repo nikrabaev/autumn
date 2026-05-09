@@ -12,7 +12,7 @@ export type PlanTiming = z.infer<typeof PlanTimingSchema>;
 
 // Checkout mode for attach operations
 export const CheckoutModeSchema = z
-	.enum(["stripe_checkout", "autumn_checkout"])
+	.enum(["stripe_checkout", "autumn_checkout", "paddle_checkout"])
 	.nullable();
 
 export type CheckoutMode = z.infer<typeof CheckoutModeSchema>;

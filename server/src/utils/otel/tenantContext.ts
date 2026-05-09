@@ -15,6 +15,7 @@ export type TenantAttrs = {
 	auth_type?: string;
 	api_version?: string;
 	region?: string;
+	billing_provider?: string;
 	full_subject_rollout_enabled?: boolean;
 };
 

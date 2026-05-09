@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import type { ProviderBillingPlan } from "../provider/providerTypes";
 import {
 	type StripeBillingPlan,
 	StripeBillingPlanSchema,
@@ -40,4 +41,6 @@ export const BillingPlanSchema = z.object({
 	preview: PreviewBillingPlanSchema.optional(),
 });
 
-export type BillingPlan = z.infer<typeof BillingPlanSchema>;
+export type BillingPlan = z.infer<typeof BillingPlanSchema> & {
+	provider?: ProviderBillingPlan;
+};

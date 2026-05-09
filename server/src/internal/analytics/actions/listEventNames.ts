@@ -1,4 +1,4 @@
-import { getTinybirdPipes } from "@/external/tinybird/initTinybird.js";
+import { tinybirdPipes } from "@/external/tinybird/initTinybird.js";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 
 export type EventNameWithCount = {
@@ -15,7 +15,8 @@ export const listEventNames = async ({
 	limit?: number;
 }): Promise<EventNameWithCount[]> => {
 	const { org, env } = ctx;
-	const pipes = getTinybirdPipes();
+	if (!tinybirdPipes) return [];
+	const pipes = tinybirdPipes;
 
 	const result = await pipes.listEventNames({
 		org_id: org.id,

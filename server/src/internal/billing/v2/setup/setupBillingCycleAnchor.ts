@@ -6,23 +6,23 @@ import {
 	isCustomerProductOneOff,
 	isFreeProduct,
 	isOneOffProduct,
+	isProviderSubscriptionTrialing,
+	type ProviderSubscriptionInfo,
 	secondsToMs,
 } from "@autumn/shared";
-import type Stripe from "stripe";
-import { isStripeSubscriptionTrialing } from "@/external/stripe/subscriptions/utils/classifyStripeSubscriptionUtils";
 
 /**
  * Determine the billing cycle anchor based on product transitions.
  */
 export const setupBillingCycleAnchor = ({
-	stripeSubscription,
+	providerSubscription,
 	customerProduct,
 	newFullProduct,
 	trialContext,
 	currentEpochMs,
 	requestedBillingCycleAnchor,
 }: {
-	stripeSubscription?: Stripe.Subscription;
+	providerSubscription?: ProviderSubscriptionInfo;
 	customerProduct?: FullCusProduct;
 	newFullProduct: FullProduct;
 	trialContext?: TrialContext;
@@ -50,16 +50,16 @@ export const setupBillingCycleAnchor = ({
 	}
 
 	// If trialing:
-	const stripeTrialEndsAtMs = isStripeSubscriptionTrialing(stripeSubscription)
-		? secondsToMs(stripeSubscription?.trial_end)
+	const trialEndsAtMs = isProviderSubscriptionTrialing(providerSubscription)
+		? secondsToMs(providerSubscription?.trialEnd)
 		: undefined;
 
 	const newIsTrialing =
 		(trialContext?.trialEndsAt && trialContext.trialEndsAt > currentEpochMs) ??
-		stripeTrialEndsAtMs;
+		trialEndsAtMs;
 
 	// Billing cycle anchor = trial ends at if exists
 	if (newIsTrialing) return trialContext?.trialEndsAt ?? "now";
 
-	return secondsToMs(stripeSubscription?.billing_cycle_anchor) ?? "now";
+	return secondsToMs(providerSubscription?.billingCycleAnchor) ?? "now";
 };

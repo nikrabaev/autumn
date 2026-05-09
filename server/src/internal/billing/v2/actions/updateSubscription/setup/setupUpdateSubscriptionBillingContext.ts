@@ -10,6 +10,7 @@ import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { setupDefaultProductContext } from "@/internal/billing/v2/actions/updateSubscription/setup/setupDefaultProductContext";
 import { setupUpdateSubscriptionProductContext } from "@/internal/billing/v2/actions/updateSubscription/setup/setupUpdateSubscriptionProductContext";
 import { setupStripeBillingContext } from "@/internal/billing/v2/providers/stripe/setup/setupStripeBillingContext";
+import { stripeSubscriptionToProviderInfo } from "@/internal/billing/v2/setup/providerSubscriptionMapping";
 import { setupAdjustableQuantities } from "@/internal/billing/v2/setup/setupAdjustableQuantities";
 import { setupAnchorResetRefund } from "@/internal/billing/v2/setup/setupAnchorResetRefund";
 import { setupBillingCycleAnchor } from "@/internal/billing/v2/setup/setupBillingCycleAnchor";
@@ -109,9 +110,13 @@ export const setupUpdateSubscriptionBillingContext = async ({
 
 	const currentEpochMs = testClockFrozenTime ?? Date.now();
 
+	const providerSubscription = stripeSubscriptionToProviderInfo({
+		stripeSubscription,
+	});
+
 	// 1. Setup trial context first
 	const trialContext = setupUpdateSubscriptionTrialContext({
-		stripeSubscription,
+		providerSubscription,
 		customerProduct,
 		currentEpochMs,
 		params,
@@ -120,7 +125,7 @@ export const setupUpdateSubscriptionBillingContext = async ({
 
 	// 3. Determine final anchor based on product transitions
 	let billingCycleAnchorMs = setupBillingCycleAnchor({
-		stripeSubscription,
+		providerSubscription,
 		customerProduct,
 		newFullProduct: fullProduct,
 		trialContext,

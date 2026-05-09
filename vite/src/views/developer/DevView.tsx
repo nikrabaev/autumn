@@ -10,6 +10,7 @@ import { useAdmin } from "../admin/hooks/useAdmin";
 import LoadingScreen from "../general/LoadingScreen";
 import { OnboardingGuide } from "../onboarding4/OnboardingGuide";
 import { ApiKeysPage } from "./api-keys/ApiKeysPage";
+import { ConfigurePaddle } from "./configure-paddle/ConfigurePaddle";
 import { ConfigureRedis } from "./configure-redis/ConfigureRedis";
 import { ConfigureRevenueCat } from "./configure-revenuecat/ConfigureRevenueCat";
 import { ConfigureStripe } from "./configure-stripe/ConfigureStripe";
@@ -38,6 +39,7 @@ export default function DevScreen() {
 			)}
 
 			{tab === "stripe" && <ConfigureStripe />}
+			{tab === "paddle" && <ConfigurePaddle />}
 			{tab === "webhooks" && webhooks && svixDashboardUrl && (
 				<ConfigureWebhookSection dashboardUrl={svixDashboardUrl} />
 			)}

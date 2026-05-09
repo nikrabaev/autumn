@@ -2,7 +2,7 @@ import type { LineItem } from "@autumn/shared";
 import chalk from "chalk";
 import type { Logger } from "@/external/logtail/logtailUtils";
 
-const formatLineItem = (item: LineItem) => ({
+const _formatLineItem = (item: LineItem) => ({
 	description: item.description,
 	amount: item.amount,
 	amountAfterDiscounts: item.amountAfterDiscounts,

@@ -7,7 +7,10 @@ import type {
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { checkoutSessionLock } from "@/internal/billing/v2/actions/locks/checkoutSessionLock/checkoutSessionLock";
 import { executeAutumnBillingPlan } from "@/internal/billing/v2/execute/executeAutumnBillingPlan";
-import { executeStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/execute/executeStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { billingPlanToSendProductsUpdated } from "@/internal/billing/v2/workflows/sendProductsUpdated/billingPlanToSendProductsUpdated";
 import { workflows } from "@/queue/workflows";
 
@@ -22,14 +25,15 @@ export const executeBillingPlan = async ({
 	billingPlan: BillingPlan;
 	checkoutLockParamsHash?: string;
 }): Promise<BillingResult> => {
+	const providerType = getOrgProviderType({ organization: ctx.org });
 	const stripeBillingResult: StripeBillingPlanResult =
 		billingContext.skipBillingChanges
 			? {}
-			: await executeStripeBillingPlan({
+			: ((await getProvider({ type: providerType }).executeBillingPlan({
 					ctx,
 					billingPlan,
 					billingContext,
-				});
+				})) as StripeBillingPlanResult);
 
 	if (stripeBillingResult.deferred) {
 		// Store line items even when deferred — invoice already exists in DB

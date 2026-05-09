@@ -183,6 +183,7 @@ export * from "./models/rewardModels/rewardProgramModels/rewardProgramEnums";
 export * from "./models/rewardModels/rewardProgramModels/rewardProgramModels";
 export * from "./models/rewardModels/rewardProgramModels/rewardProgramTable";
 export * from "./models/scheduleModels/scheduleTable";
+export * from "./models/schedulingModels/index";
 export * from "./models/subModels/subModels";
 export * from "./models/subModels/subTable";
 export * from "./types";

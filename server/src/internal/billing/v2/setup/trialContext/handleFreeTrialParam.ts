@@ -3,10 +3,10 @@ import {
 	addDuration,
 	isCustomerProductTrialing,
 	isProductPaidAndRecurring,
+	isProviderSubscriptionTrialing,
+	type ProviderSubscriptionInfo,
 } from "@autumn/shared";
 import type { FreeTrialParamsV1 } from "@shared/api/common/freeTrial/freeTrialParamsV1";
-import type Stripe from "stripe";
-import { isStripeSubscriptionTrialing } from "@/external/stripe/subscriptions/utils/classifyStripeSubscriptionUtils";
 import { initFreeTrialFromParamsV1 } from "@/internal/products/free-trials/initFreeTrialFromParamsV1";
 
 /**
@@ -17,13 +17,13 @@ import { initFreeTrialFromParamsV1 } from "@/internal/products/free-trials/initF
  */
 export const handleFreeTrialParam = ({
 	freeTrialParams,
-	stripeSubscription,
+	providerSubscription,
 	customerProduct,
 	fullProduct,
 	currentEpochMs,
 }: {
 	freeTrialParams: FreeTrialParamsV1 | null;
-	stripeSubscription?: Stripe.Subscription;
+	providerSubscription?: ProviderSubscriptionInfo;
 	customerProduct?: FullCusProduct;
 	fullProduct: FullProduct;
 	currentEpochMs: number;
@@ -33,7 +33,7 @@ export const handleFreeTrialParam = ({
 	// free_trial: null → Remove trial if currently trialing
 	if (freeTrialParams === null) {
 		const isCurrentlyTrialing =
-			isStripeSubscriptionTrialing(stripeSubscription) ||
+			isProviderSubscriptionTrialing(providerSubscription) ||
 			isCustomerProductTrialing(customerProduct, { nowMs: currentEpochMs });
 
 		if (isCurrentlyTrialing) {

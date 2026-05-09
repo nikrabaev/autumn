@@ -1,6 +1,6 @@
 import {
-AutumnBillingPlan, 	type BillingContext,
-	type FullCusProduct,
+	type AutumnBillingPlan,
+	type BillingContext,
 	isConsumablePrice,
 } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";

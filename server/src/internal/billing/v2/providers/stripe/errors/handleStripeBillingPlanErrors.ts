@@ -1,5 +1,5 @@
-import { ErrCode, InternalError } from "@autumn/shared";
 import type { UpdateSubscriptionBillingContext } from "@autumn/shared";
+import { ErrCode, InternalError } from "@autumn/shared";
 
 /**
  * Validates Stripe-specific billing context requirements before executing billing plan.

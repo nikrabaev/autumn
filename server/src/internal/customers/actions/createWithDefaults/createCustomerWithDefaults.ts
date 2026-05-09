@@ -1,7 +1,14 @@
-import type { CustomerData, FullCustomer } from "@autumn/shared";
+import type {
+	CustomerData,
+	FullCustomer,
+	StripeBillingPlan,
+	StripeBillingPlanResult,
+} from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan.js";
-import { executeStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/execute/executeStripeBillingPlan.js";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry.js";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan.js";
 import { computeCreateCustomerPlan } from "./compute/computeCreateCustomerPlan.js";
 import { executeAutumnCreateCustomerPlan } from "./execute/executeAutumnCreateCustomerPlan.js";
@@ -80,21 +87,23 @@ export const createCustomerWithDefaults = async ({
 
 	if (!shouldAttachPaidDefaults) return context.fullCustomer;
 
-	// 5. Evaluate Stripe billing plan
-	const stripeBillingPlan = await evaluateStripeBillingPlan({
+	// 5. Evaluate provider billing plan
+	const providerType = getOrgProviderType({ organization: ctx.org });
+	const provider = getProvider({ type: providerType });
+	const stripeBillingPlan = (await provider.evaluateBillingPlan({
 		ctx,
 		billingContext,
 		autumnBillingPlan,
-	});
+	})) as StripeBillingPlan;
 
 	logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 
-	// 6. Execute Stripe billing plan
-	const { stripeSubscription } = await executeStripeBillingPlan({
+	// 6. Execute provider billing plan
+	const { stripeSubscription } = (await provider.executeBillingPlan({
 		ctx,
 		billingPlan: { autumn: autumnBillingPlan, stripe: stripeBillingPlan },
 		billingContext,
-	});
+	})) as StripeBillingPlanResult;
 
 	// 7. Finalize (link subscription back to Autumn)
 	return finalizeCreateCustomer({

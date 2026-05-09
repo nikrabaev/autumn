@@ -68,6 +68,7 @@ import {
 	schedulePhases,
 	schedules,
 } from "../models/scheduleModels/scheduleTable.js";
+import { scheduledSubscriptionChanges } from "../models/schedulingModels/scheduledChangeTable.js";
 import { subscriptions } from "../models/subModels/subTable.js";
 import {
 	inviteRelations,
@@ -123,6 +124,7 @@ export {
 	schedulePhases,
 	vercelResources,
 	revenuecatMappings as revcatMappings,
+	scheduledSubscriptionChanges,
 	// Auth
 	user,
 	session,

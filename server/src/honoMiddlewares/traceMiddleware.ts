@@ -29,6 +29,7 @@ export const traceEnrichMiddleware: MiddlewareHandler = async (c, next) => {
 		auth_type: ctx.authType,
 		api_version: ctx.apiVersion?.semver,
 		region: process.env.AWS_REGION,
+		billing_provider: ctx.org?.billing_provider || undefined,
 		full_subject_rollout_enabled: ctx.org
 			? isFullSubjectRolloutEnabled({ ctx })
 			: undefined,

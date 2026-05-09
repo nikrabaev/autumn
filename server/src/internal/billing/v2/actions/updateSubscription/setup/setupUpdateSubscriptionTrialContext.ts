@@ -4,9 +4,11 @@ import type {
 	FullProduct,
 	TrialContext,
 } from "@autumn/shared";
-import { isProductPaidAndRecurring } from "@autumn/shared";
-import type Stripe from "stripe";
-import { isStripeSubscriptionTrialing } from "@/external/stripe/subscriptions/utils/classifyStripeSubscriptionUtils";
+import {
+	isProductPaidAndRecurring,
+	isProviderSubscriptionTrialing,
+	type ProviderSubscriptionInfo,
+} from "@autumn/shared";
 import {
 	handleFreeTrialParam,
 	inheritTrialFromCustomerProduct,
@@ -23,13 +25,13 @@ import {
  * 4. Otherwise → No trial context
  */
 export const setupUpdateSubscriptionTrialContext = ({
-	stripeSubscription,
+	providerSubscription,
 	customerProduct,
 	currentEpochMs,
 	params,
 	fullProduct,
 }: {
-	stripeSubscription?: Stripe.Subscription;
+	providerSubscription?: ProviderSubscriptionInfo;
 	customerProduct?: FullCusProduct;
 	currentEpochMs: number;
 	fullProduct: FullProduct;
@@ -39,20 +41,20 @@ export const setupUpdateSubscriptionTrialContext = ({
 	if (params.customize?.free_trial !== undefined) {
 		return handleFreeTrialParam({
 			freeTrialParams: params.customize.free_trial,
-			stripeSubscription,
+			providerSubscription,
 			customerProduct,
 			fullProduct,
 			currentEpochMs,
 		});
 	}
 
-	// Inherit from stripe subscription (paid product case)
+	// Inherit from subscription (paid product case)
 	if (isProductPaidAndRecurring(fullProduct)) {
 		if (
-			stripeSubscription &&
-			isStripeSubscriptionTrialing(stripeSubscription)
+			providerSubscription &&
+			isProviderSubscriptionTrialing(providerSubscription)
 		) {
-			return inheritTrialFromSubscription({ stripeSubscription });
+			return inheritTrialFromSubscription({ providerSubscription });
 		}
 		return undefined;
 	}

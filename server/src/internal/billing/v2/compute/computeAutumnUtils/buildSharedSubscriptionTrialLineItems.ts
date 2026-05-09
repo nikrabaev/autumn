@@ -15,7 +15,7 @@ import {
 } from "@/internal/billing/v2/utils/billingPlan/customerProductPlanMutations";
 import { customerProductToLineItems } from "@/internal/billing/v2/utils/lineItems/customerProductToLineItems";
 
-const formatLineItem = (item: LineItem) => ({
+const _formatLineItem = (item: LineItem) => ({
 	description: item.description,
 	amount: item.amount,
 	amountAfterDiscounts: item.amountAfterDiscounts,

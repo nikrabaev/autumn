@@ -25,6 +25,9 @@ export const BaseApiCustomerSchema = z.object({
 	stripe_id: z.string().nullable().meta({
 		description: "Stripe customer ID.",
 	}),
+	provider_id: z.string().nullable().optional().meta({
+		description: "Provider customer ID (Stripe, Paddle, etc.).",
+	}),
 	env: z.enum(AppEnv).meta({
 		description: "The environment this customer was created in.",
 	}),

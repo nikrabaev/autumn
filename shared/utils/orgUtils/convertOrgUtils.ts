@@ -20,11 +20,19 @@ export const orgToReturnUrl = ({
 	org: Organization;
 	env: AppEnv;
 }) => {
-	if (env === AppEnv.Sandbox) {
-		return org.stripe_config?.sandbox_success_url || "https://useautumn.com";
-	} else {
-		return org.stripe_config?.success_url || "https://useautumn.com";
+	const fallback = "https://useautumn.com";
+
+	if (org.billing_provider === "paddle") {
+		if (env === AppEnv.Sandbox) {
+			return org.paddle_config?.sandbox_success_url || fallback;
+		}
+		return org.paddle_config?.success_url || fallback;
 	}
+
+	if (env === AppEnv.Sandbox) {
+		return org.stripe_config?.sandbox_success_url || fallback;
+	}
+	return org.stripe_config?.success_url || fallback;
 };
 
 export const orgDefaultAppliesToEntities = ({

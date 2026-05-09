@@ -1,7 +1,6 @@
 import {
 	EntInterval,
 	type EntitlementWithFeature,
-	formatMs,
 	getCycleEnd,
 	type InitCustomerEntitlementContext,
 	type InitFullCustomerProductOptions,

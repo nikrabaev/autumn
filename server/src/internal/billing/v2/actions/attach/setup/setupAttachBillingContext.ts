@@ -17,6 +17,7 @@ import {
 import { all } from "better-all";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { setupStripeBillingContext } from "@/internal/billing/v2/providers/stripe/setup/setupStripeBillingContext";
+import { stripeSubscriptionToProviderInfo } from "@/internal/billing/v2/setup/providerSubscriptionMapping";
 import { setupBillingCycleAnchor } from "@/internal/billing/v2/setup/setupBillingCycleAnchor";
 import { setupFeatureQuantitiesContext } from "@/internal/billing/v2/setup/setupFeatureQuantitiesContext";
 import { setupFullCustomerContext } from "@/internal/billing/v2/setup/setupFullCustomerContext";
@@ -156,6 +157,10 @@ export const setupAttachBillingContext = async ({
 	// Timestamp context
 	const currentEpochMs = testClockFrozenTime ?? Date.now();
 
+	const providerSubscription = stripeSubscriptionToProviderInfo({
+		stripeSubscription,
+	});
+
 	// Setup trial context
 	const trialContext = await setupAttachTrialContext({
 		ctx,
@@ -163,14 +168,14 @@ export const setupAttachBillingContext = async ({
 		currentContext: {
 			fullCustomer,
 			attachProduct,
-			stripeSubscription,
+			providerSubscription,
 			currentEpochMs,
 			currentCustomerProduct,
 		},
 	});
 
 	let billingCycleAnchorMs = setupBillingCycleAnchor({
-		stripeSubscription,
+		providerSubscription,
 		customerProduct: currentCustomerProduct,
 		newFullProduct: attachProduct,
 		trialContext,
@@ -188,7 +193,7 @@ export const setupAttachBillingContext = async ({
 		setupAttachEndOfCycleMs({
 			planTiming,
 			currentCustomerProduct,
-			stripeSubscription,
+			providerSubscription,
 			billingCycleAnchorMs,
 			currentEpochMs,
 		});

@@ -15,7 +15,7 @@ import {
 import { PanelLeft } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Button } from "@/components/ui/button";
-import { RevenueCatIcon } from "@/components/v2/icons/AutumnIcons";
+import { PaddleIcon, RevenueCatIcon } from "@/components/v2/icons/AutumnIcons";
 import { useAutumnFlags } from "@/hooks/common/useAutumnFlags";
 import { useLocalStorage } from "@/hooks/common/useLocalStorage";
 import { useScopes } from "@/hooks/useScopes";
@@ -51,6 +51,11 @@ const buildDevSubTabs = ({
 			title: "Stripe",
 			value: "stripe",
 			icon: <CoinVerticalIcon size={16} weight="fill" />,
+		},
+		{
+			title: "Paddle",
+			value: "paddle",
+			icon: <PaddleIcon size={64} />,
 		},
 		...(flags.vercel
 			? [

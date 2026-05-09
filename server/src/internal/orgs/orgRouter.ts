@@ -25,6 +25,8 @@ import {
 import { handleGetInvites } from "./handlers/memberHandlers/handleGetInvites.js";
 import { handleGetOrgMembers } from "./handlers/memberHandlers/handleGetOrgMembers.js";
 import { handleRemoveMember } from "./handlers/memberHandlers/handleRemoveMember.js";
+import { handleGetPaddleConfig } from "./handlers/paddleHandlers/handleGetPaddleConfig.js";
+import { handlePaddleApiKeySetup } from "./handlers/paddleHandlers/handlePaddleApiKeySetup.js";
 import { handleConnectStripe } from "./handlers/stripeHandlers/handleConnectStripe.js";
 import { handleDeleteStripe } from "./handlers/stripeHandlers/handleDeleteStripe.js";
 import { handleGetOAuthUrl } from "./handlers/stripeHandlers/handleGetOAuthUrl.js";
@@ -69,3 +71,6 @@ honoOrgRouter.patch("/revenuecat", ...handleUpsertRevenueCatConfig);
 honoOrgRouter.post("/revenuecat/products", ...handleGetRevenueCatProducts);
 honoOrgRouter.get("/revenuecat/mappings", ...handleGetRCMappings);
 honoOrgRouter.post("/revenuecat/mappings", ...handleSaveRCMappings);
+
+honoOrgRouter.get("/paddle", ...handleGetPaddleConfig);
+honoOrgRouter.post("/paddle", ...handlePaddleApiKeySetup);

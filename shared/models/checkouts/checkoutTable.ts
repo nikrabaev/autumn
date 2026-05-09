@@ -48,6 +48,8 @@ export const checkouts = pgTable(
 			.default(CheckoutStatus.Pending),
 		response: jsonb().$type<BillingResponse | null>(),
 		stripe_invoice_id: text(),
+		provider_invoice_id: text("provider_invoice_id"),
+		provider_type: text("provider_type"),
 		created_at: numeric({ mode: "number" }).notNull().default(sqlNow),
 		expires_at: numeric({ mode: "number" }).notNull(),
 		completed_at: numeric({ mode: "number" }),

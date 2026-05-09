@@ -1,24 +1,26 @@
 import type { TrialContext } from "@autumn/shared";
-import { secondsToMs } from "@autumn/shared";
-import type Stripe from "stripe";
-import { isStripeSubscriptionTrialing } from "@/external/stripe/subscriptions/utils/classifyStripeSubscriptionUtils";
+import {
+	isProviderSubscriptionTrialing,
+	type ProviderSubscriptionInfo,
+	secondsToMs,
+} from "@autumn/shared";
 
 /**
- * Inherits trial state from an existing Stripe subscription.
+ * Inherits trial state from an existing billing subscription.
  * Used when merging into or downgrading from a trialing subscription.
  *
  * Returns undefined if subscription is not trialing.
  */
 export const inheritTrialFromSubscription = ({
-	stripeSubscription,
+	providerSubscription,
 }: {
-	stripeSubscription: Stripe.Subscription;
+	providerSubscription: ProviderSubscriptionInfo;
 }): TrialContext | undefined => {
-	if (!isStripeSubscriptionTrialing(stripeSubscription)) {
+	if (!isProviderSubscriptionTrialing(providerSubscription)) {
 		return undefined;
 	}
 
-	const trialEndsAt = secondsToMs(stripeSubscription.trial_end ?? undefined);
+	const trialEndsAt = secondsToMs(providerSubscription.trialEnd);
 
 	return {
 		freeTrial: null,

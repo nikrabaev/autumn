@@ -11,7 +11,7 @@ import { Decimal } from "decimal.js";
 import {
 	type AggregateGroupablePipeRow,
 	type AggregateSimplePipeRow,
-	getTinybirdPipes,
+	tinybirdPipes,
 } from "@/external/tinybird/initTinybird.js";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 import { validatePropertyPathForJSON } from "@/internal/analytics/actions/eventValidationUtils.js";
@@ -351,8 +351,15 @@ export const aggregate = async ({
 	ctx: AutumnContext;
 	params: TimeseriesEventsParams;
 }): Promise<{ formatted: ClickHouseResult; truncated: boolean }> => {
-	const pipes = getTinybirdPipes();
 	const { org, env } = ctx;
+
+	if (!tinybirdPipes) {
+		return {
+			formatted: { meta: [], rows: 0, data: [] } satisfies ClickHouseResult,
+			truncated: false,
+		};
+	}
+	const pipes = tinybirdPipes;
 
 	const intervalType = params.interval ?? "24h";
 	const timezone = sanitizeTimezone({ timezone: params.timezone });

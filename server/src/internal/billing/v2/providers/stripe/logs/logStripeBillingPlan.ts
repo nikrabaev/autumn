@@ -1,7 +1,6 @@
+import type { BillingContext, StripeBillingPlan } from "@autumn/shared";
 import { customerProductsToPricesWithProduct } from "@/external/stripe/subscriptionSchedules/utils/logStripeSchedulePhaseUtils";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
-import type { BillingContext } from "@autumn/shared";
-import type { StripeBillingPlan } from "@autumn/shared";
 import { addToExtraLogs } from "@/utils/logging/addToExtraLogs";
 
 export const logStripeBillingPlan = ({
@@ -13,7 +12,7 @@ export const logStripeBillingPlan = ({
 	stripeBillingPlan: StripeBillingPlan;
 	billingContext: BillingContext;
 }) => {
-	const pricesWithProduct = customerProductsToPricesWithProduct({
+	const _pricesWithProduct = customerProductsToPricesWithProduct({
 		customerProducts: billingContext.fullCustomer.customer_products,
 	});
 

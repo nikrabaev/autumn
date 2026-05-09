@@ -1,7 +1,6 @@
 import {
 	type AutumnBillingPlan,
 	type BillingContext,
-	type FullCusProduct,
 	type StripeSubscriptionAction,
 	sumValues,
 } from "@autumn/shared";

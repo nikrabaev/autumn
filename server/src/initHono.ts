@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { autumnWebhookRouter } from "./external/autumn/autumnWebhookRouter.js";
+import { paddleWebhookRouter } from "./external/paddle/paddleWebhookRouter.js";
 import { revenuecatWebhookRouter } from "./external/revenueCat/revenuecatWebhookRouter.js";
 import { stripeWebhookRouter } from "./external/stripe/stripeWebhookRouter.js";
 import { vercelWebhookRouter } from "./external/vercel/vercelWebhookRouter.js";
@@ -137,6 +138,7 @@ export const createHonoApp = () => {
 
 	// Webhook routes
 	app.route("", stripeWebhookRouter);
+	app.route("", paddleWebhookRouter);
 	app.route("/webhooks/autumn", autumnWebhookRouter);
 	app.route("/webhooks/vercel", vercelWebhookRouter);
 	app.route("/webhooks/revenuecat", revenuecatWebhookRouter);

@@ -12,7 +12,8 @@ type SecondaryTabType =
 	| "products"
 	| "rewards"
 	| "features"
-	| "webhooks";
+	| "webhooks"
+	| "paddle";
 
 export const useAppQueryStates = ({
 	defaultTab,

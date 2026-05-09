@@ -1,12 +1,18 @@
 import { Scopes } from "@autumn/shared";
-import type { UpdateSubscriptionV1Params } from "@autumn/shared";
+import type {
+	StripeBillingPlan,
+	UpdateSubscriptionV1Params,
+} from "@autumn/shared";
 import { createRoute } from "@/honoMiddlewares/routeHandler";
 import { computeUpdateSubscriptionPlan } from "@/internal/billing/v2/actions/updateSubscription/compute/computeUpdateSubscriptionPlan";
 import { handleUpdateSubscriptionErrors } from "@/internal/billing/v2/actions/updateSubscription/errors/handleUpdateSubscriptionErrors";
 import { logUpdateSubscriptionContext } from "@/internal/billing/v2/actions/updateSubscription/logs/logUpdateSubscriptionContext";
 import { setupUpdateSubscriptionBillingContext } from "@/internal/billing/v2/actions/updateSubscription/setup/setupUpdateSubscriptionBillingContext";
 import { executeBillingPlan } from "@/internal/billing/v2/execute/executeBillingPlan";
-import { evaluateStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/actionBuilders/evaluateStripeBillingPlan";
+import {
+	getOrgProviderType,
+	getProvider,
+} from "@/internal/billing/v2/providers/providerRegistry";
 import { logStripeBillingPlan } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingPlan";
 import { logStripeBillingResult } from "@/internal/billing/v2/providers/stripe/logs/logStripeBillingResult";
 import { buildBillingLockKey } from "@/internal/billing/v2/utils/billingLock/buildBillingLockKey";
@@ -70,11 +76,14 @@ export const handleCancelV2 = createRoute({
 		});
 		logAutumnBillingPlan({ ctx, plan: autumnBillingPlan, billingContext });
 
-		const stripeBillingPlan = await evaluateStripeBillingPlan({
+		const providerType = getOrgProviderType({ organization: ctx.org });
+		const stripeBillingPlan = (await getProvider({
+			type: providerType,
+		}).evaluateBillingPlan({
 			ctx,
 			billingContext,
 			autumnBillingPlan,
-		});
+		})) as StripeBillingPlan;
 		logStripeBillingPlan({ ctx, stripeBillingPlan, billingContext });
 
 		const billingPlan = {

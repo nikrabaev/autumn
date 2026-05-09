@@ -26,6 +26,7 @@ export const invoices = pgTable(
 
 		stripe_id: text("stripe_id").notNull(),
 		processor_type: text("processor_type"),
+		provider_id: text("provider_id"),
 		status: text("status").notNull().default("draft"),
 		hosted_invoice_url: text("hosted_invoice_url"),
 		total: numeric({ mode: "number" }).notNull().default(0),

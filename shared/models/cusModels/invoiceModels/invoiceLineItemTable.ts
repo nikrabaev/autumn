@@ -19,6 +19,10 @@ export const invoiceLineItems = pgTable(
 		created_at: numeric({ mode: "number" }).notNull().default(sqlNow),
 		invoice_id: text("invoice_id"), // Nullable for deferred/pending line items
 
+		// Provider identifiers
+		provider_id: text("provider_id"),
+		provider_invoice_id: text("provider_invoice_id"),
+
 		// Stripe identifiers
 		stripe_id: text("stripe_id"), // Stripe invoice line item ID (il_xxx)
 		stripe_invoice_id: text("stripe_invoice_id"), // Stripe invoice ID

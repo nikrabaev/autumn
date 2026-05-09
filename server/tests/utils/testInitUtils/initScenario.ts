@@ -6,6 +6,7 @@ import {
 	type EntitlementDuration,
 	type OrgConfig,
 	type PlanTiming,
+	ProcessorType,
 	type ProductItem,
 	type ProductV2,
 	type ReferralCode,
@@ -251,6 +252,7 @@ type ScenarioConfig = {
 	rewards: RewardConfig[];
 	platformConfig?: PlatformCreateConfig;
 	featureGrants: FeatureGrantConfig[];
+	providerType?: ProcessorType;
 };
 
 type ConfigFn = (config: ScenarioConfig) => ScenarioConfig;
@@ -314,6 +316,21 @@ const customer = ({
 		emailOverride: email,
 		stripeCustomerOverrides:
 			stripeCustomerOverrides ?? config.stripeCustomerOverrides,
+	});
+};
+
+/**
+ * Set the billing provider for this test scenario.
+ * Defaults to Stripe. When set to Paddle, test clock and Stripe payment methods are skipped.
+ * @param type - The processor type (Stripe or Paddle)
+ * @example s.provider({ type: ProcessorType.Paddle })
+ */
+const provider = ({ type }: { type: ProcessorType }): ConfigFn => {
+	return (config) => ({
+		...config,
+		providerType: type,
+		// Paddle doesn't have test clocks, so disable automatically
+		testClock: type === ProcessorType.Paddle ? false : config.testClock,
 	});
 };
 
@@ -877,6 +894,7 @@ export const s = {
 	otherCustomers,
 	products,
 	entities,
+	provider,
 	referralProgram: referralProgramSetup,
 	reward: rewardSetup,
 	attach,
@@ -927,6 +945,7 @@ const defaultConfig: ScenarioConfig = {
 	referralProgram: undefined,
 	rewards: [],
 	featureGrants: [],
+	providerType: undefined,
 };
 
 /**
@@ -1361,6 +1380,15 @@ export async function initScenario({
 				entity_id: entityId,
 			});
 		} else if (action.type === "advanceClock") {
+			if (config.providerType === ProcessorType.Paddle) {
+				// Paddle doesn't have test clocks — advance time using epoch override
+				const daysMs = (action.days ?? 0) * 86_400_000;
+				const weeksMs = (action.weeks ?? 0) * 7 * 86_400_000;
+				const hoursMs = (action.hours ?? 0) * 3_600_000;
+				const monthsMs = (action.months ?? 0) * 30 * 86_400_000;
+				advancedTo += daysMs + weeksMs + hoursMs + monthsMs;
+				continue;
+			}
 			if (!testClockId) {
 				throw new Error(
 					"Cannot advance test clock: testClock not enabled in customer config",
@@ -1394,6 +1422,10 @@ export async function initScenario({
 				});
 			}
 		} else if (action.type === "attachPaymentMethod") {
+			if (config.providerType === ProcessorType.Paddle) {
+				// Paddle manages payment methods via checkout — skip for Paddle tests
+				continue;
+			}
 			const stripeCusId = customer?.processor?.id;
 			if (!stripeCusId) {
 				throw new Error(
@@ -1406,6 +1438,9 @@ export async function initScenario({
 				type: action.paymentMethodType,
 			});
 		} else if (action.type === "removePaymentMethod") {
+			if (config.providerType === ProcessorType.Paddle) {
+				continue;
+			}
 			const stripeCusId = customer?.processor?.id;
 			if (!stripeCusId) {
 				throw new Error(
@@ -1468,6 +1503,11 @@ export async function initScenario({
 				items: action.items,
 			});
 		} else if (action.type === "advanceToNextInvoice") {
+			if (config.providerType === ProcessorType.Paddle) {
+				// Paddle doesn't have test clocks — advance 1 month + finalization time
+				advancedTo += 30 * 86_400_000 + hoursToFinalizeInvoice * 3_600_000;
+				continue;
+			}
 			if (!testClockId) {
 				throw new Error(
 					"Cannot advance to next invoice: testClock not enabled in customer config",

@@ -13,6 +13,7 @@ export const FixedPriceConfigSchema = z.object({
 	usage_tiers: z.array(UsageTierSchema).nullish(),
 	stripe_price_id: z.string().nullish(),
 	stripe_empty_price_id: z.string().nullish(),
+	paddle_price_id: z.string().nullish(),
 	stripe_product_id: z.null().or(z.undefined()),
 	feature_id: z.null().or(z.undefined()),
 	internal_feature_id: z.null().or(z.undefined()),

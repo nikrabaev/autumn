@@ -4,7 +4,6 @@ import {
 	CustomerExpand,
 } from "@autumn/shared";
 import * as Sentry from "@sentry/bun";
-import { db } from "@/db/initDrizzle.js";
 import { hatchet } from "@/external/hatchet/initHatchet.js";
 import { getSentryTags } from "@/external/sentry/sentryUtils.js";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";

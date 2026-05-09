@@ -5,8 +5,8 @@ import type {
 	RawEventFromClickHouse,
 } from "@autumn/shared";
 import {
-	getTinybirdPipes,
 	type ListEventsPaginatedPipeRow,
+	tinybirdPipes,
 } from "@/external/tinybird/initTinybird.js";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 import { getBillingCycleStartDate } from "../analyticsUtils.js";
@@ -80,8 +80,27 @@ export const listRawEvents = async ({
 	ctx: AutumnContext;
 	params: ListRawEventsParams;
 }): Promise<ClickHouseResult<RawEventFromClickHouse>> => {
-	const pipes = getTinybirdPipes();
 	const { org, env, db } = ctx;
+
+	if (!tinybirdPipes) {
+		return {
+			meta: [
+				{ name: "id" },
+				{ name: "org_id" },
+				{ name: "env" },
+				{ name: "customer_id" },
+				{ name: "event_name" },
+				{ name: "timestamp" },
+				{ name: "value" },
+				{ name: "properties" },
+				{ name: "idempotency_key" },
+				{ name: "entity_id" },
+			],
+			rows: 0,
+			data: [],
+		};
+	}
+	const pipes = tinybirdPipes;
 
 	const intervalType = params.interval ?? "day";
 	const isBillingCycle = intervalType === "1bc" || intervalType === "3bc";

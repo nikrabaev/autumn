@@ -13,6 +13,7 @@ import type Stripe from "stripe";
 import { z } from "zod/v4";
 import type { FullCustomer } from "../../cusModels/fullCusModel";
 import type { FullProduct } from "../../productModels/productModels";
+import type { ProviderBillingContext } from "../provider/providerTypes";
 import type { StripeDiscountWithCoupon } from "../stripe/stripeDiscountWithCoupon";
 
 const InvoiceModeSchema = z.object({
@@ -102,4 +103,6 @@ export interface BillingContext {
 	anchorResetRefund?: AnchorResetRefund;
 
 	refundLastPayment?: "prorated" | "full";
+
+	providerContext?: ProviderBillingContext;
 }

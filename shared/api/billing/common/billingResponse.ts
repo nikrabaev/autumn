@@ -33,6 +33,9 @@ export const BillingResponseSchema = z.object({
 			stripe_id: z.string().meta({
 				description: "The Stripe invoice ID.",
 			}),
+			provider_id: z.string().optional().meta({
+				description: "The provider invoice ID (Stripe, Paddle, etc.).",
+			}),
 			total: z.number().meta({
 				description: "The total amount of the invoice in cents.",
 			}),
