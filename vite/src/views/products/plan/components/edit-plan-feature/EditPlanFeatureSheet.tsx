@@ -19,6 +19,7 @@ import {
 	type VolumePricingMode,
 } from "../../utils/tierUtils";
 import { AdvancedSettings } from "./AdvancedSettings";
+import { PaddlePriceIdInput } from "./PaddlePriceIdInput";
 import { BillingType } from "./BillingType";
 import { IncludedUsage } from "./IncludedUsage";
 import { PricedFeatureSettings } from "./PricedFeatureSettings";
@@ -194,6 +195,7 @@ export function EditPlanFeatureSheet({
 									<UsageReset showBillingLabel={true} />
 								</div>
 								<PricedFeatureSettings />
+								<PaddlePriceIdInput />
 							</SheetSection>
 						)}
 
