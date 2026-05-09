@@ -224,4 +224,101 @@ describe("paddle/webhooks/signature: signature verification", () => {
 		const body = (await response.json()) as { code: string };
 		expect(body.code).toBe("org_not_found");
 	});
+
+	test("body tampered after signing → 401", async () => {
+		const app = await buildPaddleWebhookTestApp();
+		const rawBody = buildSubscriptionCreatedRawBody({
+			notificationId: "ntf_orig",
+		});
+		const signatureHeader = paddleSign({
+			body: rawBody,
+			secret: SANDBOX_SECRET,
+		});
+
+		// Tamper with the body after signing — even a single char flip should
+		// invalidate the HMAC.
+		const tamperedBody = rawBody.replace("ntf_orig", "ntf_tampered");
+
+		const response = await postWebhook({
+			app,
+			rawBody: tamperedBody,
+			signatureHeader,
+			env: "sandbox",
+		});
+
+		expect(response.status).toBe(401);
+		expect(subscriptionCreatedSpy).not.toHaveBeenCalled();
+	});
+
+	test("stale timestamp (>5s old) → 401", async () => {
+		const app = await buildPaddleWebhookTestApp();
+		const rawBody = buildSubscriptionCreatedRawBody();
+		const staleTimestamp = Math.floor(Date.now() / 1000) - 60; // 60s old
+		const signatureHeader = paddleSign({
+			body: rawBody,
+			secret: SANDBOX_SECRET,
+			tsSeconds: staleTimestamp,
+		});
+
+		const response = await postWebhook({
+			app,
+			rawBody,
+			signatureHeader,
+			env: "sandbox",
+		});
+
+		expect(response.status).toBe(401);
+		expect(subscriptionCreatedSpy).not.toHaveBeenCalled();
+	});
+
+	test("after valid signature, downstream handler sees ctx.org populated", async () => {
+		const app = await buildPaddleWebhookTestApp();
+		const rawBody = buildSubscriptionCreatedRawBody({
+			notificationId: "ntf_ctx_org_test",
+		});
+		const signatureHeader = paddleSign({
+			body: rawBody,
+			secret: SANDBOX_SECRET,
+		});
+
+		const response = await postWebhook({
+			app,
+			rawBody,
+			signatureHeader,
+			env: "sandbox",
+		});
+
+		expect(response.status).toBe(200);
+		expect(subscriptionCreatedSpy).toHaveBeenCalledTimes(1);
+		const callArg = subscriptionCreatedSpy.mock.calls[0]?.[0] as {
+			ctx: { org?: { id?: string } };
+		};
+		expect(callArg.ctx.org?.id).toBe(ORG_ID);
+	});
+
+	test("unhandled event type → 200, no handler called", async () => {
+		const app = await buildPaddleWebhookTestApp();
+		const rawBody = JSON.stringify({
+			event_id: "evt_test_99",
+			event_type: "customer.created",
+			occurred_at: new Date().toISOString(),
+			notification_id: "ntf_test_99",
+			data: { id: "ctm_test_99", email: "test@example.com" },
+		});
+		const signatureHeader = paddleSign({
+			body: rawBody,
+			secret: SANDBOX_SECRET,
+		});
+
+		const response = await postWebhook({
+			app,
+			rawBody,
+			signatureHeader,
+			env: "sandbox",
+		});
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ received: true });
+		expect(subscriptionCreatedSpy).not.toHaveBeenCalled();
+	});
 });
