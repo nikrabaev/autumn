@@ -37,11 +37,11 @@ mock.module(
 	}),
 );
 
-// Stub paddleClient so createPaddleClient doesn't try to talk to the network.
-mock.module("@/external/paddle/paddleClient", () => ({
-	createPaddleClient: () => ({ customers: {}, subscriptions: {} }),
-	getPaddleWebhookSecret: () => "fake-secret",
-}));
+// Inject a stub Paddle client directly via the new optional parameter on
+// setupPaddleBillingContext, avoiding mock.module on @/external/paddle/paddleClient
+// (which globally replaces getPaddleWebhookSecret and breaks signature.test.ts
+// when run in the same suite).
+const fakePaddleClient = { customers: {}, subscriptions: {} } as never;
 
 const importSetup = async () => {
 	const mod = await import(
@@ -94,7 +94,11 @@ describe("setupPaddleBillingContext", () => {
 		const ctx = makeCtx();
 		const fullCustomer = makeFullCustomer();
 
-		const result = await setupPaddleBillingContext({ ctx, fullCustomer });
+		const result = await setupPaddleBillingContext({
+			ctx,
+			fullCustomer,
+			paddleClient: fakePaddleClient,
+		});
 
 		expect(helperState.calls).toHaveLength(1);
 		expect(helperState.calls[0].fullCustomer).toBe(fullCustomer);

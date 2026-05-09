@@ -4,7 +4,7 @@ import {
 	RecaseError,
 	ErrCode,
 } from "@autumn/shared";
-import type { Customer as PaddleCustomer } from "@paddle/paddle-node-sdk";
+import type { Customer as PaddleCustomer, Paddle } from "@paddle/paddle-node-sdk";
 import { createPaddleClient } from "@/external/paddle/paddleClient";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { CusService } from "@/internal/customers/CusService";
@@ -14,13 +14,18 @@ import { CusService } from "@/internal/customers/CusService";
  * or create one. Persists the resulting Paddle customer ID on
  * `customers.processor` and mutates the in-memory `customer` for callers.
  * Idempotent: a no-op when a Paddle ID is already stored.
+ *
+ * `paddleClient` is injectable so tests can pass a fake without globally
+ * mocking the paddleClient module (which leaks into other test files).
  */
 export const findOrCreatePaddleCustomer = async ({
 	ctx,
 	customer,
+	paddleClient,
 }: {
 	ctx: AutumnContext;
 	customer: AutumnCustomer;
+	paddleClient?: Paddle;
 }): Promise<{ id: string }> => {
 	const { logger } = ctx;
 
@@ -41,13 +46,15 @@ export const findOrCreatePaddleCustomer = async ({
 		});
 	}
 
-	const paddleClient = createPaddleClient({
-		organization: ctx.org,
-		env: ctx.env,
-	});
+	const client =
+		paddleClient ??
+		createPaddleClient({
+			organization: ctx.org,
+			env: ctx.env,
+		});
 
 	// 1. Search by email
-	const collection = paddleClient.customers.list({ email: [email] });
+	const collection = client.customers.list({ email: [email] });
 	const firstPage = await collection.next();
 	const existing = firstPage[0];
 
@@ -61,7 +68,7 @@ export const findOrCreatePaddleCustomer = async ({
 		logger.info(
 			`Creating new Paddle customer for autumn customer ${customer.id ?? customer.internal_id}`,
 		);
-		const created = (await paddleClient.customers.create({
+		const created = (await client.customers.create({
 			email,
 			name: customer.name ?? undefined,
 		})) as PaddleCustomer;
