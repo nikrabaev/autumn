@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import {
-	type Customer as AutumnCustomer,
-	ProcessorType,
-} from "@autumn/shared";
+import { type Customer as AutumnCustomer, ProcessorType } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 
 // ---- SDK fakes ----
@@ -13,7 +10,11 @@ const sdkState = {
 	listCalls: [] as ListCallArgs[],
 	createCalls: [] as CreateCallArgs[],
 	listResults: [] as Array<{ id: string; email: string; name: string | null }>,
-	createReturn: { id: "ctm_created", email: "test@example.com", name: "Tester" },
+	createReturn: {
+		id: "ctm_created",
+		email: "test@example.com",
+		name: "Tester",
+	},
 };
 
 const fakePaddleClient = {
@@ -66,9 +67,17 @@ import { findOrCreatePaddleCustomer } from "@/external/paddle/customers/operatio
 
 const makeCtx = (): AutumnContext =>
 	({
-		org: { id: "org_test", paddle_config: { api_key: "k", webhook_secret: "s" } },
+		org: {
+			id: "org_test",
+			paddle_config: { api_key: "k", webhook_secret: "s" },
+		},
 		env: "sandbox",
-		logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+		logger: {
+			info: () => {},
+			warn: () => {},
+			error: () => {},
+			debug: () => {},
+		},
 	}) as unknown as AutumnContext;
 
 const makeAutumnCustomer = (
@@ -173,9 +182,9 @@ describe("findOrCreatePaddleCustomer", () => {
 		const ctx = makeCtx();
 		const customer = makeAutumnCustomer({ email: null });
 
-		await expect(
-			findOrCreatePaddleCustomer({ ctx, customer }),
-		).rejects.toThrow(/email/i);
+		await expect(findOrCreatePaddleCustomer({ ctx, customer })).rejects.toThrow(
+			/email/i,
+		);
 		expect(sdkState.listCalls).toHaveLength(0);
 		expect(sdkState.createCalls).toHaveLength(0);
 	});

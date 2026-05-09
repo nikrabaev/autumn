@@ -32,6 +32,10 @@ describe("paddle/checkout: checkout URL flow", () => {
 
 		// For Paddle, the checkout should produce a redirect URL
 		expect(result).toBeTruthy();
+
+		// After Plan 2 / Task 2: the autumn customer should now have a Paddle ID stored.
+		const customer = await autumnV1.customers.get(customerId);
+		expect(customer.processor?.id).toBeTruthy();
 	});
 
 	test("billing attach via Paddle provider", async () => {

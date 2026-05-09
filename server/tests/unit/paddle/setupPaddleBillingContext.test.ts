@@ -33,9 +33,17 @@ import { setupPaddleBillingContext } from "@/internal/billing/v2/providers/paddl
 
 const makeCtx = (): AutumnContext =>
 	({
-		org: { id: "org_test", paddle_config: { api_key: "k", webhook_secret: "s" } },
+		org: {
+			id: "org_test",
+			paddle_config: { api_key: "k", webhook_secret: "s" },
+		},
 		env: "sandbox",
-		logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+		logger: {
+			info: () => {},
+			warn: () => {},
+			error: () => {},
+			debug: () => {},
+		},
 	}) as unknown as AutumnContext;
 
 const makeFullCustomer = (

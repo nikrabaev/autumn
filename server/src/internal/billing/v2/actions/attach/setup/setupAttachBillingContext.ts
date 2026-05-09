@@ -13,9 +13,12 @@ import {
 	notNullish,
 	orgDisableStripeWrites,
 	orgToReturnUrl,
+	ProcessorType,
 } from "@autumn/shared";
 import { all } from "better-all";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
+import { setupPaddleBillingContext } from "@/internal/billing/v2/providers/paddle/setup/setupPaddleBillingContext";
+import { getOrgProviderType } from "@/internal/billing/v2/providers/providerRegistry";
 import { setupStripeBillingContext } from "@/internal/billing/v2/providers/stripe/setup/setupStripeBillingContext";
 import { stripeSubscriptionToProviderInfo } from "@/internal/billing/v2/setup/providerSubscriptionMapping";
 import { setupBillingCycleAnchor } from "@/internal/billing/v2/setup/setupBillingCycleAnchor";
@@ -124,6 +127,12 @@ export const setupAttachBillingContext = async ({
 	const skipBillingChanges =
 		skipBillingFetching || params.processor_subscription_id !== undefined;
 
+	const providerType = getOrgProviderType({ organization: ctx.org });
+
+	let paddleProviderContext:
+		| Awaited<ReturnType<typeof setupPaddleBillingContext>>
+		| undefined;
+
 	const {
 		stripeSubscription,
 		stripeSubscriptionSchedule,
@@ -131,16 +140,34 @@ export const setupAttachBillingContext = async ({
 		stripeDiscounts,
 		paymentMethod,
 		testClockFrozenTime,
-	} = await setupStripeBillingContext({
-		ctx,
-		fullCustomer,
-		product: attachProduct,
-		targetCustomerProduct: currentCustomerProduct,
-		contextOverride,
-		params,
-		newBillingSubscription: shouldForceNewSubscription,
-		skipBillingFetching,
-	});
+	} =
+		providerType === ProcessorType.Paddle
+			? await (async () => {
+					if (!skipBillingFetching) {
+						paddleProviderContext = await setupPaddleBillingContext({
+							ctx,
+							fullCustomer,
+						});
+					}
+					return {
+						stripeSubscription: undefined,
+						stripeSubscriptionSchedule: undefined,
+						stripeCustomer: undefined,
+						stripeDiscounts: undefined,
+						paymentMethod: undefined,
+						testClockFrozenTime: undefined,
+					};
+				})()
+			: await setupStripeBillingContext({
+					ctx,
+					fullCustomer,
+					product: attachProduct,
+					targetCustomerProduct: currentCustomerProduct,
+					contextOverride,
+					params,
+					newBillingSubscription: shouldForceNewSubscription,
+					skipBillingFetching,
+				});
 
 	const featureQuantities = setupFeatureQuantitiesContext({
 		ctx,
@@ -199,7 +226,8 @@ export const setupAttachBillingContext = async ({
 		});
 
 	const billingStartsAt =
-		params.starts_at ?? (planTiming === "end_of_cycle" ? endOfCycleMs : undefined);
+		params.starts_at ??
+		(planTiming === "end_of_cycle" ? endOfCycleMs : undefined);
 	const hasFutureStartDate = isFutureStartDate(
 		params.starts_at,
 		currentEpochMs,
@@ -289,5 +317,6 @@ export const setupAttachBillingContext = async ({
 			outgoingCustomerProduct: currentCustomerProduct,
 			carryOverBalances: params.carry_over_balances,
 		}),
+		providerContext: paddleProviderContext,
 	};
 };
