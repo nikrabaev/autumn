@@ -21,6 +21,7 @@ import {
 } from "@/internal/products/productUtils.js";
 import { JobName } from "@/queue/JobName.js";
 import { addTaskToQueue } from "@/queue/queueUtils.js";
+import { validatePaddlePriceIdsForItems } from "@/external/paddle/prices/validatePaddlePriceIdsForItems.js";
 import { validateDefaultFlag } from "./validateDefaultFlag.js";
 
 export const createProduct = async ({
@@ -45,6 +46,12 @@ export const createProduct = async ({
 	await validateDefaultFlag({
 		ctx,
 		body: data,
+	});
+
+	await validatePaddlePriceIdsForItems({
+		organization: org,
+		env,
+		items: data.items ?? [],
 	});
 
 	const product = await ProductService.insert({

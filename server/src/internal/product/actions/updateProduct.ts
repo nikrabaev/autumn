@@ -25,6 +25,7 @@ import { initProductInStripe } from "@/internal/products/productUtils.js";
 import { rewardProgramRepo } from "@/internal/rewards/repos/index.js";
 import { JobName } from "@/queue/JobName.js";
 import { addTaskToQueue } from "@/queue/queueUtils.js";
+import { validatePaddlePriceIdsForItems } from "@/external/paddle/prices/validatePaddlePriceIdsForItems.js";
 import { validateDefaultFlag } from "./validateDefaultFlag.js";
 
 interface UpdateProductParams {
@@ -102,6 +103,12 @@ export const updateProduct = async ({
 		ctx,
 		body: updates,
 		curProduct: fullProduct,
+	});
+
+	await validatePaddlePriceIdsForItems({
+		organization: org,
+		env,
+		items: updates.items ?? [],
 	});
 
 	await handleUpdateProductDetails({
