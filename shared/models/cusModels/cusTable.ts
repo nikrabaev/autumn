@@ -25,7 +25,7 @@ export type CustomerConfig = {
 };
 
 export type CustomerProcessor = {
-	type: "stripe";
+	type: "stripe" | "paddle";
 	id: string;
 };
 
