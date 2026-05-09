@@ -26,6 +26,7 @@ export const buildSubscriptionCreatedRawBody = ({
 			items: [],
 			currency_code: "USD",
 			collection_mode: "automatic",
+			billing_cycle: { interval: "month", frequency: 1 },
 			created_at: occurredAt,
 			updated_at: occurredAt,
 		},

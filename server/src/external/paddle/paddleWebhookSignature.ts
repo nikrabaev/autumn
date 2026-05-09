@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import {
 	type AppEnv,
 	ErrCode,
@@ -5,20 +6,47 @@ import {
 	type Organization,
 	RecaseError,
 } from "@autumn/shared";
-import {
-	type EventEntity,
-	Webhooks,
-} from "@paddle/paddle-node-sdk";
+import { type EventEntity, Webhooks } from "@paddle/paddle-node-sdk";
 import { getPaddleWebhookSecret } from "./paddleClient";
 
 const PADDLE_SIGNATURE_HEADER_NAME = "Paddle-Signature";
 
-const SDK_INVALID_HEADER_MESSAGE = "[Paddle] Invalid webhook signature";
-const SDK_VERIFICATION_FAILED_MESSAGE =
-	"[Paddle] Webhook signature verification failed";
+/**
+ * Paddle's replay-attack window: reject requests whose `ts` is more than
+ * this many seconds in the past.  Matches the SDK's MAX_VALID_TIME_DIFFERENCE.
+ */
+const MAX_VALID_TIME_DIFFERENCE_SECONDS = 5;
+
+type ParsedPaddleSignature = { ts: number; h1: string };
 
 /**
- * Verify a Paddle webhook and return the parsed event.
+ * Parse the `Paddle-Signature` header into its `ts` and `h1` components.
+ * Returns null if either field is missing or malformed.
+ */
+const parsePaddleSignatureHeader = (
+	header: string,
+): ParsedPaddleSignature | null => {
+	let ts = "";
+	let h1 = "";
+	for (const part of header.split(";")) {
+		const eqIndex = part.indexOf("=");
+		if (eqIndex === -1) continue;
+		const key = part.slice(0, eqIndex);
+		const value = part.slice(eqIndex + 1);
+		if (!value) continue;
+		if (key === "ts") ts = value;
+		else if (key === "h1") h1 = value;
+	}
+	if (!ts || !h1) return null;
+	const tsNum = Number.parseInt(ts, 10);
+	if (!Number.isFinite(tsNum)) return null;
+	return { ts: tsNum, h1 };
+};
+
+/**
+ * Verify a Paddle webhook using Node's built-in HMAC rather than the SDK's
+ * runtime-provider mechanism (which requires runtime initialisation that Bun's
+ * edge entry-point skips when `Webhooks` is used standalone).
  *
  * Throws:
  *   - RecaseError(400, InvalidInputs) — missing or malformed signature header
@@ -45,6 +73,24 @@ export const verifyPaddleWebhook = async ({
 		});
 	}
 
+	const parsed = parsePaddleSignatureHeader(signatureHeader);
+	if (!parsed) {
+		throw new RecaseError({
+			message: `Malformed ${PADDLE_SIGNATURE_HEADER_NAME} header`,
+			code: ErrCode.InvalidInputs,
+			statusCode: 400,
+		});
+	}
+
+	const nowSeconds = Math.floor(Date.now() / 1000);
+	if (nowSeconds > parsed.ts + MAX_VALID_TIME_DIFFERENCE_SECONDS) {
+		throw new RecaseError({
+			message: "Paddle webhook timestamp expired (replay attack window)",
+			code: ErrCode.FailedToVerifySecretKey,
+			statusCode: 401,
+		});
+	}
+
 	let webhookSecret: string;
 	try {
 		webhookSecret = getPaddleWebhookSecret({ organization, env });
@@ -57,38 +103,29 @@ export const verifyPaddleWebhook = async ({
 		});
 	}
 
-	try {
-		return await new Webhooks().unmarshal(
-			rawBody,
-			webhookSecret,
-			signatureHeader,
-		);
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
+	const payload = `${parsed.ts}:${rawBody}`;
+	const computedHmac = createHmac("sha256", webhookSecret)
+		.update(payload)
+		.digest("hex");
 
-		if (message === SDK_INVALID_HEADER_MESSAGE) {
-			throw new RecaseError({
-				message: `Malformed ${PADDLE_SIGNATURE_HEADER_NAME} header`,
-				code: ErrCode.InvalidInputs,
-				statusCode: 400,
-			});
-		}
+	const computedBuffer = Buffer.from(computedHmac, "hex");
+	const receivedBuffer = Buffer.from(parsed.h1, "hex");
 
-		if (message === SDK_VERIFICATION_FAILED_MESSAGE) {
-			throw new RecaseError({
-				message: "Paddle webhook signature verification failed",
-				code: ErrCode.FailedToVerifySecretKey,
-				statusCode: 401,
-			});
-		}
+	const isValid =
+		computedBuffer.length === receivedBuffer.length &&
+		timingSafeEqual(computedBuffer, receivedBuffer);
 
-		// Anything else (JSON.parse error inside unmarshal after a valid sig, or
-		// SDK upgrade behavior change) — bubble as a 400 invalid input rather
-		// than 500, since it's still tied to caller input.
+	if (!isValid) {
 		throw new RecaseError({
-			message: `Paddle webhook rejected: ${message}`,
-			code: ErrCode.InvalidInputs,
-			statusCode: 400,
+			message: "Paddle webhook signature verification failed",
+			code: ErrCode.FailedToVerifySecretKey,
+			statusCode: 401,
 		});
 	}
+
+	// Signature is valid — parse the event body via the SDK's fromJson.
+	const parsedBody = JSON.parse(rawBody) as Parameters<
+		typeof Webhooks.fromJson
+	>[0];
+	return Webhooks.fromJson(parsedBody);
 };

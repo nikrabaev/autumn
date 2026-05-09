@@ -1,7 +1,7 @@
 import type { Organization } from "@autumn/shared";
 import { Hono } from "hono";
-import type { HonoEnv } from "@/honoUtils/HonoEnv";
 import { errorMiddleware } from "@/honoMiddlewares/errorMiddleware";
+import type { HonoEnv } from "@/honoUtils/HonoEnv";
 
 /**
  * Build an isolated Hono app for testing the Paddle webhook router.

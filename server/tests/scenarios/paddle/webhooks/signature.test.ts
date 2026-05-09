@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { paddleSign } from "@tests/helpers/paddleSign";
+import { buildSubscriptionCreatedRawBody } from "./paddleWebhookBodyFixture";
 import {
 	buildPaddleWebhookTestApp,
 	buildTestOrganization,
 } from "./paddleWebhookHonoFixture";
-import { buildSubscriptionCreatedRawBody } from "./paddleWebhookBodyFixture";
 
 const ORG_ID = "org_test_01";
 const SANDBOX_SECRET = "pdl_wh_sbx_test_secret_bbbbbbbbbbbbbbbb";

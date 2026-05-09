@@ -1,6 +1,9 @@
-import { EventName, type EventNotification } from "@paddle/paddle-node-sdk";
+import { type AppEnv, ErrCode, RecaseError } from "@autumn/shared";
+import { EventName } from "@paddle/paddle-node-sdk";
 import { Hono } from "hono";
 import type { HonoEnv } from "@/honoUtils/HonoEnv";
+import { OrgService } from "@/internal/orgs/OrgService";
+import { verifyPaddleWebhook } from "./paddleWebhookSignature";
 import { handlePaddleSubscriptionCanceled } from "./webhookHandlers/handlePaddleSubscriptionCanceled";
 import { handlePaddleSubscriptionCreated } from "./webhookHandlers/handlePaddleSubscriptionCreated";
 import { handlePaddleSubscriptionUpdated } from "./webhookHandlers/handlePaddleSubscriptionUpdated";
@@ -11,52 +14,83 @@ export const paddleWebhookRouter = new Hono<HonoEnv>();
 
 paddleWebhookRouter.post("/webhooks/paddle/:orgId/:env", async (c) => {
 	const ctx = c.get("ctx");
-	const rawBody = await c.req.text();
+	const { orgId, env } = c.req.param() as { orgId: string; env: AppEnv };
 
-	// TODO: Verify webhook signature using getPaddleWebhookSecret
-	// For now, parse the event directly
-	let event: EventNotification;
-	try {
-		event = JSON.parse(rawBody) as EventNotification;
-	} catch {
-		return c.json({ error: "Invalid webhook payload" }, 400);
+	const orgResult = await OrgService.getWithFeatures({
+		db: ctx.db,
+		orgId,
+		env,
+		allowNotFound: true,
+	});
+
+	if (!orgResult) {
+		throw new RecaseError({
+			message: `Organization ${orgId} not found`,
+			code: ErrCode.OrgNotFound,
+			statusCode: 404,
+		});
 	}
 
-	ctx.logger.info(`Paddle webhook received: ${event.eventType}`);
+	const { org: organization } = orgResult;
+
+	// Attach org to ctx so downstream handlers (Task 5 dedup gate, webhook
+	// handlers) can read it via `ctx.org` without re-fetching.
+	// Convention from baseMiddleware.ts:91 — overwrite ctx with merged shape.
+	c.set("ctx", { ...ctx, org: organization });
+	const ctxWithOrg = c.get("ctx");
+
+	const rawBody = await c.req.text();
+	const signatureHeader = c.req.header("Paddle-Signature") ?? null;
+
+	const event = await verifyPaddleWebhook({
+		rawBody,
+		signatureHeader,
+		organization,
+		env,
+	});
+
+	ctx.logger.info("Paddle webhook verified", {
+		orgId: organization.id,
+		env,
+		eventType: event.eventType,
+		notificationId: event.notificationId,
+	});
 
 	switch (event.eventType) {
 		case EventName.SubscriptionCreated:
 			await handlePaddleSubscriptionCreated({
-				ctx,
+				ctx: ctxWithOrg,
 				subscription: event.data as never,
 			});
 			break;
 		case EventName.SubscriptionUpdated:
 			await handlePaddleSubscriptionUpdated({
-				ctx,
+				ctx: ctxWithOrg,
 				subscription: event.data as never,
 			});
 			break;
 		case EventName.SubscriptionCanceled:
 			await handlePaddleSubscriptionCanceled({
-				ctx,
+				ctx: ctxWithOrg,
 				subscription: event.data as never,
 			});
 			break;
 		case EventName.TransactionCompleted:
 			await handlePaddleTransactionCompleted({
-				ctx,
+				ctx: ctxWithOrg,
 				transaction: event.data as never,
 			});
 			break;
 		case EventName.TransactionPaid:
 			await handlePaddleTransactionPaid({
-				ctx,
+				ctx: ctxWithOrg,
 				transaction: event.data as never,
 			});
 			break;
 		default:
-			ctx.logger.info(`Unhandled Paddle event: ${event.eventType}`);
+			ctx.logger.info("Unhandled Paddle event", {
+				eventType: event.eventType,
+			});
 	}
 
 	return c.json({ received: true });
