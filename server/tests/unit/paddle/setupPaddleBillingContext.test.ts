@@ -6,30 +6,49 @@ import {
 } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv.js";
 
-// Spies for findOrCreatePaddleCustomer
-type FindOrCreateArgs = { ctx: AutumnContext; customer: AutumnCustomer };
+// Spy on fetchPaddleCustomerForBilling — the direct dependency of
+// setupPaddleBillingContext. Mocking this layer (rather than the leaf
+// findOrCreatePaddleCustomer) keeps this test isolated from
+// findOrCreatePaddleCustomer.test.ts when both run in the same bun test process.
+type FetchArgs = {
+	ctx: AutumnContext;
+	fullCustomer: AutumnCustomer;
+	paddleClient: unknown;
+};
 const helperState = {
-	calls: [] as FindOrCreateArgs[],
-	returnValue: { id: "ctm_returned" },
+	calls: [] as FetchArgs[],
+	returnValue: { id: "ctm_returned" } as { id: string } | null,
 };
 
 mock.module(
-	"@/external/paddle/customers/operations/findOrCreatePaddleCustomer",
+	"@/internal/billing/v2/providers/paddle/setup/fetchPaddleCustomerForBilling",
 	() => ({
-		findOrCreatePaddleCustomer: async (args: FindOrCreateArgs) => {
+		fetchPaddleCustomerForBilling: async (args: FetchArgs) => {
 			helperState.calls.push(args);
 			return helperState.returnValue;
 		},
 	}),
 );
 
-// Stub paddleClient so createPaddleClient doesn't try to talk to the network
+mock.module(
+	"@/internal/billing/v2/providers/paddle/setup/fetchPaddleSubscriptionForBilling",
+	() => ({
+		fetchPaddleSubscriptionForBilling: async () => null,
+	}),
+);
+
+// Stub paddleClient so createPaddleClient doesn't try to talk to the network.
 mock.module("@/external/paddle/paddleClient", () => ({
 	createPaddleClient: () => ({ customers: {}, subscriptions: {} }),
 	getPaddleWebhookSecret: () => "fake-secret",
 }));
 
-import { setupPaddleBillingContext } from "@/internal/billing/v2/providers/paddle/setup/setupPaddleBillingContext";
+const importSetup = async () => {
+	const mod = await import(
+		"@/internal/billing/v2/providers/paddle/setup/setupPaddleBillingContext"
+	);
+	return mod.setupPaddleBillingContext;
+};
 
 const makeCtx = (): AutumnContext =>
 	({
@@ -70,14 +89,15 @@ beforeEach(() => {
 });
 
 describe("setupPaddleBillingContext", () => {
-	test("invokes findOrCreatePaddleCustomer and surfaces id under paddleCustomer", async () => {
+	test("invokes fetchPaddleCustomerForBilling and surfaces id under paddleCustomer", async () => {
+		const setupPaddleBillingContext = await importSetup();
 		const ctx = makeCtx();
 		const fullCustomer = makeFullCustomer();
 
 		const result = await setupPaddleBillingContext({ ctx, fullCustomer });
 
 		expect(helperState.calls).toHaveLength(1);
-		expect(helperState.calls[0].customer).toBe(fullCustomer);
+		expect(helperState.calls[0].fullCustomer).toBe(fullCustomer);
 		expect(result._providerType).toBe(ProcessorType.Paddle);
 		expect(result.paddleCustomer?.id).toBe("ctm_returned");
 	});
