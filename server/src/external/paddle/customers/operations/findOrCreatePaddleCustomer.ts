@@ -1,0 +1,89 @@
+import {
+	type Customer as AutumnCustomer,
+	ProcessorType,
+	RecaseError,
+	ErrCode,
+} from "@autumn/shared";
+import type { Customer as PaddleCustomer } from "@paddle/paddle-node-sdk";
+import { createPaddleClient } from "@/external/paddle/paddleClient";
+import type { AutumnContext } from "@/honoUtils/HonoEnv";
+import { CusService } from "@/internal/customers/CusService";
+
+/**
+ * Find an existing Paddle customer for the autumn customer (search by email),
+ * or create one. Persists the resulting Paddle customer ID on
+ * `customers.processor` and mutates the in-memory `customer` for callers.
+ * Idempotent: a no-op when a Paddle ID is already stored.
+ */
+export const findOrCreatePaddleCustomer = async ({
+	ctx,
+	customer,
+}: {
+	ctx: AutumnContext;
+	customer: AutumnCustomer;
+}): Promise<{ id: string }> => {
+	const { logger } = ctx;
+
+	if (
+		customer.processor?.id &&
+		customer.processor.type === ProcessorType.Paddle
+	) {
+		return { id: customer.processor.id };
+	}
+
+	const email = customer.email;
+	if (!email) {
+		throw new RecaseError({
+			message:
+				"Cannot find or create Paddle customer: autumn customer has no email",
+			code: ErrCode.InvalidInputs,
+			statusCode: 400,
+		});
+	}
+
+	const paddleClient = createPaddleClient({
+		organization: ctx.org,
+		env: ctx.env,
+	});
+
+	// 1. Search by email
+	const collection = paddleClient.customers.list({ email: [email] });
+	const firstPage = await collection.next();
+	const existing = firstPage[0];
+
+	let paddleCustomer: { id: string };
+	if (existing) {
+		logger.info(
+			`Found existing Paddle customer ${existing.id} for autumn customer ${customer.id ?? customer.internal_id}`,
+		);
+		paddleCustomer = { id: existing.id };
+	} else {
+		logger.info(
+			`Creating new Paddle customer for autumn customer ${customer.id ?? customer.internal_id}`,
+		);
+		const created = (await paddleClient.customers.create({
+			email,
+			name: customer.name ?? undefined,
+		})) as PaddleCustomer;
+		paddleCustomer = { id: created.id };
+	}
+
+	// 2. Persist on autumn customer
+	await CusService.update({
+		ctx,
+		idOrInternalId: customer.id || customer.internal_id,
+		update: {
+			processor: {
+				id: paddleCustomer.id,
+				type: ProcessorType.Paddle,
+			},
+		},
+	});
+
+	customer.processor = {
+		id: paddleCustomer.id,
+		type: ProcessorType.Paddle,
+	};
+
+	return paddleCustomer;
+};
