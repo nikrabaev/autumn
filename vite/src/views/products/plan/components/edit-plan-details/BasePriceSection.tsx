@@ -23,6 +23,7 @@ import { AreaRadioGroupItem } from "@/components/v2/radio-groups/AreaRadioGroupI
 import { RadioGroup } from "@/components/v2/radio-groups/RadioGroup";
 import { SheetSection } from "@/components/v2/sheets/InlineSheet";
 import { useOrg } from "@/hooks/common/useOrg";
+import { BasePricePaddleId } from "./BasePricePaddleId";
 import { SelectBillingCycle } from "./SelectBillingCycle";
 
 export const BasePriceSection = ({
@@ -281,7 +282,7 @@ export const BasePriceSection = ({
 						</div>
 					)}
 				</div>
-
+				<BasePricePaddleId />
 			</div>
 		</SheetSection>
 	);
