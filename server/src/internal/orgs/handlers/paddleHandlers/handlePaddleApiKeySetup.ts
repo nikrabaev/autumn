@@ -1,5 +1,5 @@
 import type { PaddleProcessorConfig } from "@autumn/shared";
-import { ErrCode, organizations, RecaseError } from "@autumn/shared";
+import { ErrCode, organizations, RecaseError, Scopes } from "@autumn/shared";
 import { Environment, Paddle } from "@paddle/paddle-node-sdk";
 import { eq } from "drizzle-orm";
 import { createRoute } from "@/honoMiddlewares/routeHandler";
@@ -26,6 +26,7 @@ const validatePaddleKey = async ({
 };
 
 export const handlePaddleApiKeySetup = createRoute({
+	scopes: [Scopes.Organisation.Write],
 	handler: async (c) => {
 		const ctx = c.get("ctx");
 		const body = (await c.req.json()) as Partial<PaddleProcessorConfig>;

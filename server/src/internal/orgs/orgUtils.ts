@@ -236,6 +236,9 @@ export const createOrgResponse = ({
 		success_url: toSuccessUrl({ org, env }) || "",
 		default_currency: org.default_currency || "usd",
 		stripe_connection: stripeConnection,
+		stripe_connected: org.stripe_connected ?? false,
+		paddle_connected: org.paddle_connected ?? false,
+		billing_provider: org.billing_provider ?? null,
 		through_master: throughMaster,
 		processor_configs: {
 			vercel: {

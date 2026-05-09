@@ -160,5 +160,16 @@ export const addTaskToQueue = async <T extends keyof Payloads>({
 		return;
 	}
 
-	throw new Error("No queue configured. Set SQS_QUEUE_URL_V2");
+	// Dev / self-hosted convenience: rather than crashing the request (or, worse,
+	// the worker via an unhandledRejection from background batchers like
+	// EventBatchingManager), no-op when no queue is configured. The job is
+	// dropped silently. Set SQS_QUEUE_URL_V2 to enable real enqueueing.
+	if (!hasWarnedNoQueue) {
+		hasWarnedNoQueue = true;
+		console.warn(
+			"[queue] No queue configured (SQS_QUEUE_URL_V2 unset). Background jobs will be dropped. Set SQS_QUEUE_URL_V2 to enable.",
+		);
+	}
 };
+
+let hasWarnedNoQueue = false;

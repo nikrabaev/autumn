@@ -18,12 +18,14 @@ COPY scripts/package*.json ./scripts/
 COPY apps/checkout/package*.json ./apps/checkout/
 COPY apps/docs/package*.json ./apps/docs/
 COPY apps/sdk-test/package*.json ./apps/sdk-test/
+COPY apps/website/package*.json ./apps/website/
 COPY packages/atmn/package*.json ./packages/atmn/
 COPY packages/atmn-tests/package*.json ./packages/atmn-tests/
 COPY packages/sdk/package*.json ./packages/sdk/
 COPY packages/autumn-js/package*.json ./packages/autumn-js/
 COPY packages/openapi/package*.json ./packages/openapi/
 COPY packages/ksuid/package*.json ./packages/ksuid/
+COPY packages/stripe-sync/package*.json ./packages/stripe-sync/
 
 RUN bun install
 

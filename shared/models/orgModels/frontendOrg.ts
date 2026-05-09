@@ -14,6 +14,9 @@ export const FrontendOrgSchema = z.object({
 	live_pkey: z.string().nullable(),
 
 	stripe_connection: z.string(),
+	stripe_connected: z.boolean(),
+	paddle_connected: z.boolean(),
+	billing_provider: z.string().nullable(),
 	master: z
 		.object({
 			id: z.string(),

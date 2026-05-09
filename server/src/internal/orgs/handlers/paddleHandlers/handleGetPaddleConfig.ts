@@ -1,7 +1,9 @@
 import type { PaddleProcessorConfig } from "@autumn/shared";
+import { Scopes } from "@autumn/shared";
 import { createRoute } from "@/honoMiddlewares/routeHandler";
 
 export const handleGetPaddleConfig = createRoute({
+	scopes: [Scopes.Organisation.Read],
 	handler: async (c) => {
 		const ctx = c.get("ctx");
 

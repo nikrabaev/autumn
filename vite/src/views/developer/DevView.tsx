@@ -10,6 +10,7 @@ import { useAdmin } from "../admin/hooks/useAdmin";
 import LoadingScreen from "../general/LoadingScreen";
 import { OnboardingGuide } from "../onboarding4/OnboardingGuide";
 import { ApiKeysPage } from "./api-keys/ApiKeysPage";
+import { BillingProviderSelector } from "./billing-provider/BillingProviderSelector";
 import { ConfigurePaddle } from "./configure-paddle/ConfigurePaddle";
 import { ConfigureRedis } from "./configure-redis/ConfigureRedis";
 import { ConfigureRevenueCat } from "./configure-revenuecat/ConfigureRevenueCat";
@@ -35,11 +36,22 @@ export default function DevScreen() {
 				<div className="flex flex-col gap-16">
 					<ApiKeysPage />
 					{pkey && <PublishableKeySection />}
+					<BillingProviderSelector />
 				</div>
 			)}
 
-			{tab === "stripe" && <ConfigureStripe />}
-			{tab === "paddle" && <ConfigurePaddle />}
+			{tab === "stripe" && (
+				<div className="flex flex-col gap-8">
+					<ConfigureStripe />
+					<BillingProviderSelector />
+				</div>
+			)}
+			{tab === "paddle" && (
+				<div className="flex flex-col gap-8">
+					<ConfigurePaddle />
+					<BillingProviderSelector />
+				</div>
+			)}
 			{tab === "webhooks" && webhooks && svixDashboardUrl && (
 				<ConfigureWebhookSection dashboardUrl={svixDashboardUrl} />
 			)}

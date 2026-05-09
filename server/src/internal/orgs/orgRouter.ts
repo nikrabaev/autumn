@@ -13,6 +13,7 @@ import {
 	handleUpsertRedisConfig,
 } from "./handlers/handleRedisConfig.js";
 import { handleResetDefaultAccount } from "./handlers/handleResetDefaultAccount.js";
+import { handleSetBillingProvider } from "./handlers/handleSetBillingProvider.js";
 import {
 	handleGetRevenueCatConfig,
 	handleUpsertRevenueCatConfig,
@@ -74,3 +75,5 @@ honoOrgRouter.post("/revenuecat/mappings", ...handleSaveRCMappings);
 
 honoOrgRouter.get("/paddle", ...handleGetPaddleConfig);
 honoOrgRouter.post("/paddle", ...handlePaddleApiKeySetup);
+
+honoOrgRouter.post("/billing_provider", ...handleSetBillingProvider);

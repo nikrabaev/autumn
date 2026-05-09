@@ -1,5 +1,6 @@
 import { AppEnv, type Feature, type SharedContext } from "../../index.js";
 import { CusProductStatus } from "../../models/cusProductModels/cusProductEnums.js";
+import { ProcessorType } from "../../models/genModels/genEnums.js";
 import type { Organization } from "../../models/orgModels/orgTable.js";
 
 export const orgToInStatuses = ({ org }: { org: Organization }) => {
@@ -44,6 +45,12 @@ export const orgDefaultAppliesToEntities = ({
 };
 
 export const orgDisableStripeWrites = ({ ctx }: { ctx: SharedContext }) => {
+	// If the org is configured to use a non-Stripe billing provider (e.g. Paddle),
+	// disable Stripe writes regardless of env. Without this, attach/update flows
+	// would call createStripeCli on Paddle-only orgs and fail.
+	if (ctx.org.billing_provider === ProcessorType.Paddle) {
+		return true;
+	}
 	if (ctx.env === AppEnv.Sandbox) {
 		return false;
 	}
