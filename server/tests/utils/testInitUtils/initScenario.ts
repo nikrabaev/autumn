@@ -20,6 +20,7 @@ import type Stripe from "stripe";
 import { AutumnInt } from "@/external/autumn/autumnCli.js";
 import { removeAllPaymentMethods } from "@/external/stripe/customers/paymentMethods/operations/removeAllPaymentMethods.js";
 import { CusService } from "@/internal/customers/CusService.js";
+import { OrgService } from "@/internal/orgs/OrgService.js";
 import { rewardRepo } from "@/internal/rewards/repos/index.js";
 import { generateId } from "@/utils/genUtils.js";
 import { attachPaymentMethod as attachPaymentMethodFn } from "@/utils/scriptUtils/initCustomer.js";
@@ -253,6 +254,7 @@ type ScenarioConfig = {
 	platformConfig?: PlatformCreateConfig;
 	featureGrants: FeatureGrantConfig[];
 	providerType?: ProcessorType;
+	paddleConfigOverlay?: Record<string, string | undefined>;
 };
 
 type ConfigFn = (config: ScenarioConfig) => ScenarioConfig;
@@ -322,15 +324,23 @@ const customer = ({
 /**
  * Set the billing provider for this test scenario.
  * Defaults to Stripe. When set to Paddle, test clock and Stripe payment methods are skipped.
- * @param type - The processor type (Stripe or Paddle)
+ * Optional `paddleConfig` is merged onto org.paddle_config when scenario runs.
  * @example s.provider({ type: ProcessorType.Paddle })
+ * @example s.provider({ type: ProcessorType.Paddle, paddleConfig: { sandbox_api_key: "...", sandbox_paddle_client_token: "..." } })
  */
-const provider = ({ type }: { type: ProcessorType }): ConfigFn => {
+const provider = ({
+	type,
+	paddleConfig,
+}: {
+	type: ProcessorType;
+	paddleConfig?: Record<string, string | undefined>;
+}): ConfigFn => {
 	return (config) => ({
 		...config,
 		providerType: type,
 		// Paddle doesn't have test clocks, so disable automatically
 		testClock: type === ProcessorType.Paddle ? false : config.testClock,
+		paddleConfigOverlay: paddleConfig ?? config.paddleConfigOverlay,
 	});
 };
 
@@ -946,6 +956,7 @@ const defaultConfig: ScenarioConfig = {
 	rewards: [],
 	featureGrants: [],
 	providerType: undefined,
+	paddleConfigOverlay: undefined,
 };
 
 /**
@@ -1078,6 +1089,35 @@ export async function initScenario({
 	const generatedEntities = config.entityConfig
 		? generateEntities(config.entityConfig)
 		: [];
+
+	// If s.provider({ type: Paddle, paddleConfig }) supplied an overlay, merge it
+	// onto org.paddle_config and refresh ctx.org so subsequent setup/actions see
+	// the merged config.
+	if (
+		config.providerType === ProcessorType.Paddle &&
+		config.paddleConfigOverlay
+	) {
+		const existing =
+			((ctx.org as { paddle_config?: Record<string, string | undefined> })
+				.paddle_config ?? {}) as Record<string, string | undefined>;
+		const merged = { ...existing, ...config.paddleConfigOverlay };
+		await OrgService.update({
+			db: ctx.db,
+			orgId: ctx.org.id,
+			updates: {
+				billing_provider: ProcessorType.Paddle,
+				paddle_connected: true,
+				paddle_config: merged,
+			} as never,
+		});
+		const refreshed = await OrgService.getWithFeatures({
+			db: ctx.db,
+			orgId: ctx.org.id,
+			env: ctx.env,
+			allowNotFound: true,
+		});
+		if (refreshed) ctx.org = refreshed.org;
+	}
 
 	// Create a cleanup autumn client
 	const cleanupAutumn = new AutumnInt({
