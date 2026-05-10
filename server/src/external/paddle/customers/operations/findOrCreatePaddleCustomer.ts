@@ -1,10 +1,13 @@
 import {
 	type Customer as AutumnCustomer,
+	ErrCode,
 	ProcessorType,
 	RecaseError,
-	ErrCode,
 } from "@autumn/shared";
-import type { Customer as PaddleCustomer, Paddle } from "@paddle/paddle-node-sdk";
+import type {
+	Paddle,
+	Customer as PaddleCustomer,
+} from "@paddle/paddle-node-sdk";
 import { createPaddleClient } from "@/external/paddle/paddleClient";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { CusService } from "@/internal/customers/CusService";

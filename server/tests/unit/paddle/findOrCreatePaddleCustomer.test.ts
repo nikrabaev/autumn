@@ -102,7 +102,11 @@ describe("findOrCreatePaddleCustomer", () => {
 		const ctx = makeCtx();
 		const customer = makeAutumnCustomer();
 
-		const result = await findOrCreatePaddleCustomer({ ctx, customer, paddleClient: fakePaddleClient as never });
+		const result = await findOrCreatePaddleCustomer({
+			ctx,
+			customer,
+			paddleClient: fakePaddleClient as never,
+		});
 
 		expect(sdkState.listCalls).toHaveLength(1);
 		expect(sdkState.listCalls[0]).toEqual({ email: ["test@example.com"] });
@@ -130,7 +134,11 @@ describe("findOrCreatePaddleCustomer", () => {
 			{ id: "ctm_existing", email: "test@example.com", name: "Tester" },
 		];
 
-		const result = await findOrCreatePaddleCustomer({ ctx, customer, paddleClient: fakePaddleClient as never });
+		const result = await findOrCreatePaddleCustomer({
+			ctx,
+			customer,
+			paddleClient: fakePaddleClient as never,
+		});
 
 		expect(sdkState.listCalls).toHaveLength(1);
 		expect(sdkState.createCalls).toHaveLength(0);
@@ -148,7 +156,11 @@ describe("findOrCreatePaddleCustomer", () => {
 			processor: { id: "ctm_already", type: ProcessorType.Paddle },
 		});
 
-		const result = await findOrCreatePaddleCustomer({ ctx, customer, paddleClient: fakePaddleClient as never });
+		const result = await findOrCreatePaddleCustomer({
+			ctx,
+			customer,
+			paddleClient: fakePaddleClient as never,
+		});
 
 		expect(sdkState.listCalls).toHaveLength(0);
 		expect(sdkState.createCalls).toHaveLength(0);
@@ -162,7 +174,11 @@ describe("findOrCreatePaddleCustomer", () => {
 			processor: { id: "cus_stripe_xyz", type: ProcessorType.Stripe },
 		});
 
-		const result = await findOrCreatePaddleCustomer({ ctx, customer, paddleClient: fakePaddleClient as never });
+		const result = await findOrCreatePaddleCustomer({
+			ctx,
+			customer,
+			paddleClient: fakePaddleClient as never,
+		});
 
 		expect(sdkState.listCalls).toHaveLength(1);
 		expect(sdkState.createCalls).toHaveLength(1);

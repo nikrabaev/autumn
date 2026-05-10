@@ -210,7 +210,6 @@ export const BasePriceSection = ({
 					</RadioGroup>
 				</div>
 
-
 				<div className="space-y-2">
 					<GroupedTabButton
 						value={billingType}
@@ -232,10 +231,7 @@ export const BasePriceSection = ({
 								value: "one-off",
 								label: "One-off",
 								icon: (
-									<CheckCircleIcon
-										className="size-[14px]"
-										weight="regular"
-									/>
+									<CheckCircleIcon className="size-[14px]" weight="regular" />
 								),
 							},
 						]}
@@ -244,32 +240,32 @@ export const BasePriceSection = ({
 				<div className="flex gap-2">
 					<div className="w-full">
 						<FormLabel disabled={disabled || isPerUnitOnly}>Price</FormLabel>
-					<InputGroup data-disabled={isPerUnitOnly}>
-						<InputGroupInput
-							type="number"
-							placeholder="eg. 100"
-							disabled={isPerUnitOnly}
-							value={isPerUnitOnly ? "" : (basePrice?.price ?? "")}
-							onKeyDown={(e) => {
-								// Prevent typing minus sign
-								if (e.key === "-" || e.key === "Minus") {
-									e.preventDefault();
-								}
-							}}
-							onChange={(e) => {
-								// extra guard in case value changes programmatically
-								const cleanedValue = e.target.value.replace(/-/g, "");
-								if (Number(cleanedValue) >= 0) {
-									handleUpdateBasePrice({
-										amount: cleanedValue,
-									});
-								}
-							}}
-						/>
-						<InputGroupAddon align="inline-end">
-							<span className="text-t3 text-xs">{defaultCurrency}</span>
-						</InputGroupAddon>
-					</InputGroup>
+						<InputGroup data-disabled={isPerUnitOnly}>
+							<InputGroupInput
+								type="number"
+								placeholder="eg. 100"
+								disabled={isPerUnitOnly}
+								value={isPerUnitOnly ? "" : (basePrice?.price ?? "")}
+								onKeyDown={(e) => {
+									// Prevent typing minus sign
+									if (e.key === "-" || e.key === "Minus") {
+										e.preventDefault();
+									}
+								}}
+								onChange={(e) => {
+									// extra guard in case value changes programmatically
+									const cleanedValue = e.target.value.replace(/-/g, "");
+									if (Number(cleanedValue) >= 0) {
+										handleUpdateBasePrice({
+											amount: cleanedValue,
+										});
+									}
+								}}
+							/>
+							<InputGroupAddon align="inline-end">
+								<span className="text-t3 text-xs">{defaultCurrency}</span>
+							</InputGroupAddon>
+						</InputGroup>
 					</div>
 					{billingType === "recurring" && (
 						<div className="w-full">

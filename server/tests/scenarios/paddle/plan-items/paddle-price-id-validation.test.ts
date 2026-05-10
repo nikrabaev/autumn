@@ -30,9 +30,7 @@ describe("paddle/prices: validatePaddlePriceId", () => {
 		const fakeClient = {
 			prices: {
 				get: async () => {
-					const err: Error & { code?: string } = new Error(
-						"price not found",
-					);
+					const err: Error & { code?: string } = new Error("price not found");
 					err.code = "price_not_found";
 					throw err;
 				},
@@ -47,7 +45,11 @@ describe("paddle/prices: validatePaddlePriceId", () => {
 			});
 			throw new Error("Expected validatePaddlePriceId to throw");
 		} catch (caught) {
-			const error = caught as { code: string; statusCode: number; message: string };
+			const error = caught as {
+				code: string;
+				statusCode: number;
+				message: string;
+			};
 			expect(error.code).toBe(ErrCode.InvalidInputs);
 			expect(error.statusCode).toBe(400);
 			expect(error.message).toContain("pri_bad");

@@ -17,8 +17,7 @@ export const validatePaddlePriceId = async ({
 	try {
 		await paddleClient.prices.get(priceId);
 	} catch (caught) {
-		const detail =
-			caught instanceof Error ? caught.message : "unknown error";
+		const detail = caught instanceof Error ? caught.message : "unknown error";
 		throw new RecaseError({
 			message: `Invalid Paddle price ID '${priceId}' for plan item: ${itemDescription} (${detail})`,
 			code: ErrCode.InvalidInputs,

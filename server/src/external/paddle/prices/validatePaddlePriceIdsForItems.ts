@@ -26,7 +26,9 @@ const pickPaddleIdForEnv = ({
 		sandbox_paddle_price_id?: string | null;
 	};
 	if (env === ("sandbox" as AppEnv)) {
-		return config.sandbox_paddle_price_id || config.paddle_price_id || undefined;
+		return (
+			config.sandbox_paddle_price_id || config.paddle_price_id || undefined
+		);
 	}
 	return config.paddle_price_id || undefined;
 };

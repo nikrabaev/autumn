@@ -19,9 +19,9 @@ import {
 	type VolumePricingMode,
 } from "../../utils/tierUtils";
 import { AdvancedSettings } from "./AdvancedSettings";
-import { PaddlePriceIdInput } from "./PaddlePriceIdInput";
 import { BillingType } from "./BillingType";
 import { IncludedUsage } from "./IncludedUsage";
+import { PaddlePriceIdInput } from "./PaddlePriceIdInput";
 import { PricedFeatureSettings } from "./PricedFeatureSettings";
 import { PriceSectionTitle } from "./PriceSectionTitle";
 import { PriceTiers } from "./PriceTiers";

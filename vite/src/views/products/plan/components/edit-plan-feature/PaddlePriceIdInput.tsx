@@ -1,8 +1,8 @@
 import { FormLabel } from "@/components/v2/form/FormLabel";
 import { Input } from "@/components/v2/inputs/Input";
 import { useOrg } from "@/hooks/common/useOrg";
-import { useProductItemContext } from "@/views/products/product/product-item/ProductItemContext";
 import { shouldShowPaddlePriceId } from "@/views/products/plan/utils/shouldShowPaddlePriceId";
+import { useProductItemContext } from "@/views/products/product/product-item/ProductItemContext";
 
 export const PaddlePriceIdInput = () => {
 	const { org } = useOrg();
@@ -16,8 +16,7 @@ export const PaddlePriceIdInput = () => {
 			?.paddle_price_id ?? "";
 
 	const handleChange = (value: string) => {
-		const previousConfig =
-			(item.price_config as Record<string, unknown>) ?? {};
+		const previousConfig = (item.price_config as Record<string, unknown>) ?? {};
 		setItem({
 			...item,
 			price_config: {
