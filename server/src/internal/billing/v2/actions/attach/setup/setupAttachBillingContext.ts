@@ -252,6 +252,7 @@ export const setupAttachBillingContext = async ({
 		trialContext,
 		invoiceMode,
 		hasFutureStartDate,
+		providerType,
 	});
 
 	const transitionConfig = setupTransitionConfigs({

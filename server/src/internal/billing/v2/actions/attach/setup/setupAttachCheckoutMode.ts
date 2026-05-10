@@ -3,6 +3,7 @@ import {
 	type FullProduct,
 	isFreeProduct,
 	isOneOffProduct,
+	ProcessorType,
 	type RedirectMode,
 } from "@autumn/shared";
 import type Stripe from "stripe";
@@ -19,6 +20,7 @@ export const setupAttachCheckoutMode = ({
 	trialContext,
 	invoiceMode,
 	hasFutureStartDate,
+	providerType,
 }: {
 	paymentMethod?: Stripe.PaymentMethod;
 	redirectMode?: RedirectMode;
@@ -27,6 +29,7 @@ export const setupAttachCheckoutMode = ({
 	trialContext?: TrialContext;
 	invoiceMode?: InvoiceMode;
 	hasFutureStartDate?: boolean;
+	providerType?: ProcessorType;
 }): CheckoutMode => {
 	const hasPaymentMethod = !!paymentMethod;
 	const hasExistingSubscription = !!stripeSubscription;
@@ -46,6 +49,15 @@ export const setupAttachCheckoutMode = ({
 
 	if (hasFutureStartDate) {
 		return null;
+	}
+
+	// Paddle: paid attaches always go through Paddle Checkout (transactions.create).
+	// Free attaches return null (no checkout — autumn lands the cusProduct row directly).
+	// Stripe-specific concepts (existing subscription, payment method on file) don't
+	// apply to Paddle's flow, so we short-circuit before the Stripe decision tree.
+	if (providerType === ProcessorType.Paddle) {
+		if (productIsFree) return null;
+		return "paddle_checkout";
 	}
 
 	const getStripeCheckoutOrDirectBilling = () => {
