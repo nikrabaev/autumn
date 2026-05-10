@@ -34,7 +34,11 @@ export const paddleBillingProvider: BillingProvider = {
 		const { ctx, billingContext, billingPlan } = params as {
 			ctx: AutumnContext;
 			billingContext: BillingContext;
-			billingPlan: { paddle?: PaddleBillingPlan; autumn: AutumnBillingPlan };
+			billingPlan: {
+				stripe?: PaddleBillingPlan;
+				paddle?: PaddleBillingPlan;
+				autumn: AutumnBillingPlan;
+			};
 		};
 
 		return executePaddleBillingPlan({

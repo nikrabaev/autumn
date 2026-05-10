@@ -17,10 +17,18 @@ export const executePaddleBillingPlan = async ({
 	billingContext,
 }: {
 	ctx: AutumnContext;
-	billingPlan: { paddle?: PaddleBillingPlan; autumn: AutumnBillingPlan };
+	// V2 attach stores the provider plan under `billingPlan.stripe` for both
+	// providers (the field name is a misnomer — see attach.ts:75-78). Accept
+	// either `stripe` or `paddle` so this also works for callers that name
+	// the field by provider.
+	billingPlan: {
+		stripe?: PaddleBillingPlan;
+		paddle?: PaddleBillingPlan;
+		autumn: AutumnBillingPlan;
+	};
 	billingContext: BillingContext;
 }): Promise<PaddleBillingPlanResult> => {
-	const paddlePlan = billingPlan.paddle;
+	const paddlePlan = billingPlan.paddle ?? billingPlan.stripe;
 	if (!paddlePlan) return {};
 
 	const paddleClient = createPaddleClient({
