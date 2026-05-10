@@ -28,7 +28,8 @@ export interface PaddleCheckoutAction {
 		priceId: string;
 		quantity: number;
 	}>;
-	successUrl?: string;
+	collectionMode: "automatic" | "manual";
+	returnUrl?: string;
 	discountId?: string;
 }
 
