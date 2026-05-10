@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { AutumnBillingPlan, FullCusProduct } from "@autumn/shared";
+import {
+	type AutumnBillingPlan,
+	type FullCusProduct,
+	ProcessorType,
+} from "@autumn/shared";
 import { addPaddleTransactionIdToBillingPlan } from "@/internal/billing/v2/execute/addPaddleTransactionIdToBillingPlan";
 
 const makeCustomerProduct = (id: string): FullCusProduct =>
@@ -8,9 +12,7 @@ const makeCustomerProduct = (id: string): FullCusProduct =>
 		processor: null,
 		fullProduct: {
 			id: "pro",
-			prices: [
-				{ id: "price_001", config: { paddle_price_id: "pri_001" } },
-			],
+			prices: [{ id: "price_001", config: { paddle_price_id: "pri_001" } }],
 		},
 	}) as unknown as FullCusProduct;
 
@@ -29,7 +31,7 @@ describe("addPaddleTransactionIdToBillingPlan", () => {
 		});
 
 		for (const cp of plan.insertCustomerProducts) {
-			expect(cp.processor).toEqual({ type: "paddle", id: "txn_001" });
+			expect(cp.processor).toEqual({ type: ProcessorType.Paddle, id: "txn_001" });
 		}
 	});
 

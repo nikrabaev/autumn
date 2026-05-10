@@ -1,8 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
 import { type PaddleCheckoutAction, ProcessorType } from "@autumn/shared";
 import type { Paddle } from "@paddle/paddle-node-sdk";
-import { executePaddleCheckoutAction } from "@/internal/billing/v2/providers/paddle/execute/executePaddleCheckoutAction";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
+import { executePaddleCheckoutAction } from "@/internal/billing/v2/providers/paddle/execute/executePaddleCheckoutAction";
 
 const makeCtx = () =>
 	({
@@ -72,9 +72,7 @@ describe("executePaddleCheckoutAction", () => {
 			checkoutAction: action,
 		});
 
-		expect(result.checkoutUrl).toBe(
-			"https://sandbox-checkout.paddle.com/abc",
-		);
+		expect(result.checkoutUrl).toBe("https://sandbox-checkout.paddle.com/abc");
 		expect(result.providerInvoiceId).toBe("txn_001");
 		expect(result.deferred).toBe(true);
 		expect(result._providerType).toBe(ProcessorType.Paddle);

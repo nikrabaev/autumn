@@ -5,8 +5,8 @@ import {
 	type FullCusProduct,
 	ProcessorType,
 } from "@autumn/shared";
-import { buildPaddleCheckoutAction } from "@/internal/billing/v2/providers/paddle/actionBuilders/buildPaddleCheckoutAction";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
+import { buildPaddleCheckoutAction } from "@/internal/billing/v2/providers/paddle/actionBuilders/buildPaddleCheckoutAction";
 
 const ctx = {} as AutumnContext;
 
@@ -101,7 +101,9 @@ describe("buildPaddleCheckoutAction", () => {
 		const action = buildPaddleCheckoutAction({
 			ctx,
 			billingContext: makeBillingContext({ paddleCustomerId: "ctm_x" }),
-			autumnBillingPlan: makeAutumnBillingPlan({ insertCustomerProducts: [cp] }),
+			autumnBillingPlan: makeAutumnBillingPlan({
+				insertCustomerProducts: [cp],
+			}),
 		});
 
 		expect(action).toBeUndefined();

@@ -58,6 +58,7 @@ export const CusProductSchema = z.object({
 	processor: z
 		.object({
 			type: z.enum(ProcessorType),
+			id: z.string(),
 			// subscription_id: z.string().optional().nullable(),
 			// subscription_schedule_id: z.string().optional().nullable(),
 			// last_invoice_id: z.string().optional().nullable(),

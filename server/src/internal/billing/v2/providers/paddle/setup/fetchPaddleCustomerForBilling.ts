@@ -1,7 +1,7 @@
+import type { FullCustomer } from "@autumn/shared";
 import type { Customer, Paddle } from "@paddle/paddle-node-sdk";
 import { findOrCreatePaddleCustomer } from "@/external/paddle/customers/operations/findOrCreatePaddleCustomer";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
-import type { FullCustomer } from "@autumn/shared";
 
 export const fetchPaddleCustomerForBilling = async ({
 	ctx,

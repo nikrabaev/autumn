@@ -1,4 +1,4 @@
-import type { AutumnBillingPlan } from "@autumn/shared";
+import { type AutumnBillingPlan, ProcessorType } from "@autumn/shared";
 
 /**
  * Stamps the Paddle transaction ID onto every customer_product row that's about
@@ -18,7 +18,7 @@ export const addPaddleTransactionIdToBillingPlan = ({
 }) => {
 	for (const customerProduct of autumnBillingPlan.insertCustomerProducts) {
 		customerProduct.processor = {
-			type: "paddle",
+			type: ProcessorType.Paddle,
 			id: paddleTransactionId,
 		};
 	}
