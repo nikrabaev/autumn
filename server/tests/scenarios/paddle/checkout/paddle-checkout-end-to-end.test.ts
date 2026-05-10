@@ -54,7 +54,9 @@ describe("paddle/checkout: end-to-end paid attach", () => {
 		});
 
 		expect(transactionsCreate).toHaveBeenCalledTimes(1);
-		const callArg = transactionsCreate.mock.calls[0]?.[0] as {
+		const callArg = (transactionsCreate.mock.calls as unknown as Array<
+			[unknown]
+		>)[0]?.[0] as {
 			customerId: string;
 			items: Array<{ priceId: string; quantity: number }>;
 			collectionMode: string;
@@ -76,7 +78,7 @@ describe("paddle/checkout: end-to-end paid attach", () => {
 
 		const customer = await autumnV1.customers.get(customerId);
 		const customerProduct = customer.products?.find(
-			(cp) => cp.product_id === `pro_${customerId}`,
+			(cp) => cp.id === `pro_${customerId}`,
 		);
 		expect(customerProduct).toBeTruthy();
 	});
