@@ -172,7 +172,7 @@ What's missing — the scope of this plan:
 2. `superpowers:subagent-driven-development`.
 3. Sign-off + acceptance.
 
-- [ ] Task 4 complete
+- [x] Task 4 complete
 
 ---
 
@@ -214,7 +214,7 @@ What's missing — the scope of this plan:
 2. `superpowers:subagent-driven-development`.
 3. Sign-off + acceptance.
 
-- [ ] Task 5 complete
+- [x] Task 5 complete
 
 ---
 
@@ -248,7 +248,7 @@ What's missing — the scope of this plan:
 2. `superpowers:subagent-driven-development`. Note that this task touches both this repo and `~/autumn-demo/` — be deliberate about which commits land where.
 3. Sign-off + acceptance.
 
-- [ ] Task 6 complete
+- [x] Task 6 complete
 
 ---
 
@@ -279,7 +279,7 @@ What's missing — the scope of this plan:
 2. `superpowers:subagent-driven-development`.
 3. Sign-off + acceptance.
 
-- [ ] Task 7 complete
+- [x] Task 7 complete
 
 ---
 
