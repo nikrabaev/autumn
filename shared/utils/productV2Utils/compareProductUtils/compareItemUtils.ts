@@ -180,6 +180,12 @@ export const featureItemsAreSame = ({
 	return same;
 };
 
+/** Read the optional Paddle price ID stamped on a product item's price_config. */
+const getPaddlePriceId = (item: { price_config?: unknown }): string | undefined => {
+	const config = item.price_config as { paddle_price_id?: string } | undefined;
+	return config?.paddle_price_id;
+};
+
 export const priceItemsAreSame = ({
 	item1,
 	item2,
@@ -192,7 +198,8 @@ export const priceItemsAreSame = ({
 	const same =
 		item1.price === item2.price &&
 		item1.interval == item2.interval &&
-		(item1.interval_count || 1) == (item2.interval_count || 1);
+		(item1.interval_count || 1) == (item2.interval_count || 1) &&
+		getPaddlePriceId(item1) === getPaddlePriceId(item2);
 
 	if (!same && logDifferences) {
 		console.log(`Price items different: ${item1.price}`);
@@ -325,6 +332,10 @@ export const featurePriceItemsAreSame = ({
 			condition:
 				item1.reset_usage_when_enabled == item2.reset_usage_when_enabled,
 			message: `Reset usage when enabled different: ${item1.reset_usage_when_enabled} !== ${item2.reset_usage_when_enabled}`,
+		},
+		paddle_price_id: {
+			condition: getPaddlePriceId(item1) === getPaddlePriceId(item2),
+			message: `Paddle price ID different: ${getPaddlePriceId(item1)} !== ${getPaddlePriceId(item2)}`,
 		},
 	};
 
