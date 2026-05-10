@@ -4,6 +4,7 @@ import {
 	CustomerExpand,
 	type CustomerLegacyData,
 	type FullSubject,
+	ProcessorType,
 	scopeExpandForCtx,
 } from "@autumn/shared";
 import { z } from "zod/v4";
@@ -56,7 +57,12 @@ export const getApiCustomerBaseV2 = async ({
 		name: customer.name || null,
 		email: customer.email || null,
 		fingerprint: customer.fingerprint || null,
-		stripe_id: customer.processor?.id || null,
+		// Only expose stripe_id when the processor really is Stripe. Paddle
+		// customer ids (ctm_…) live under processors.paddle.id instead.
+		stripe_id:
+			customer.processor?.type === ProcessorType.Stripe
+				? customer.processor.id
+				: null,
 		env: customer.env,
 		metadata: customer.metadata ?? {},
 		subscriptions: apiSubscriptions,

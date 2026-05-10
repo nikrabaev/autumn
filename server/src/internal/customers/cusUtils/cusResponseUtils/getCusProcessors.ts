@@ -26,9 +26,19 @@ export const getCusProcessors = ({
 	customer: Customer;
 	customer_products: FullCusProduct[];
 }): ApiCusProcessors | undefined => {
-	const stripe = customer.processor?.id
-		? { id: customer.processor.id }
-		: undefined;
+	// Route customer.processor.id by its declared type. Stripe customers use
+	// `cus_…`, Paddle uses `ctm_…` — exposing a Paddle id under `processors.stripe`
+	// would be wrong (and confuses clients that look up the customer by the id).
+	const processorId = customer.processor?.id;
+	const processorType = customer.processor?.type;
+	const stripe =
+		processorId && processorType === ProcessorType.Stripe
+			? { id: processorId }
+			: undefined;
+	const paddle =
+		processorId && processorType === ProcessorType.Paddle
+			? { id: processorId }
+			: undefined;
 
 	const vercelDb = customer.processors?.vercel;
 	const vercel = vercelDb
@@ -45,7 +55,7 @@ export const getCusProcessors = ({
 	const revenuecat =
 		rcProducts.length > 0 ? { id: customer.id ?? null } : undefined;
 
-	if (!stripe && !vercel && !revenuecat) return undefined;
+	if (!stripe && !paddle && !vercel && !revenuecat) return undefined;
 
-	return { stripe, vercel, revenuecat };
+	return { stripe, paddle, vercel, revenuecat };
 };

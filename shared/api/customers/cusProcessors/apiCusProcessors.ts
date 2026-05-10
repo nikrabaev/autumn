@@ -35,9 +35,20 @@ export const ApiRevenueCatProcessorSchema = z
 		description: "RevenueCat processor connection for the customer.",
 	});
 
+export const ApiPaddleProcessorSchema = z
+	.object({
+		id: z.string().meta({
+			description: "Paddle customer ID.",
+		}),
+	})
+	.meta({
+		description: "Paddle processor connection for the customer.",
+	});
+
 export const ApiCusProcessorsSchema = z
 	.object({
 		stripe: ApiStripeProcessorSchema.optional(),
+		paddle: ApiPaddleProcessorSchema.optional(),
 		vercel: ApiVercelProcessorSchema.optional(),
 		revenuecat: ApiRevenueCatProcessorSchema.optional(),
 	})
@@ -51,4 +62,5 @@ export type ApiVercelProcessor = z.infer<typeof ApiVercelProcessorSchema>;
 export type ApiRevenueCatProcessor = z.infer<
 	typeof ApiRevenueCatProcessorSchema
 >;
+export type ApiPaddleProcessor = z.infer<typeof ApiPaddleProcessorSchema>;
 export type ApiCusProcessors = z.infer<typeof ApiCusProcessorsSchema>;
