@@ -8,5 +8,8 @@ import { describe, test } from "bun:test";
 // missing paddle_price_id"). Re-enable this scenario test if Task 3's seed
 // validation is relaxed or a fixture bypass is added.
 describe.skip("paddle/checkout: missing paddle_price_id (skipped — Task 3 blocks at save)", () => {
-	test.todo("paid attach without paddle_price_id rejects with invalid_inputs");
+	test.todo(
+		"paid attach without paddle_price_id rejects with invalid_inputs",
+		() => {},
+	);
 });
