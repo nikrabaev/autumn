@@ -1,10 +1,12 @@
 import type {
+	AutumnBillingPlan,
 	BillingContext,
 	PaddleBillingPlan,
 	PaddleBillingPlanResult,
 } from "@autumn/shared";
 import { createPaddleClient } from "@/external/paddle/paddleClient";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
+import { addPaddleTransactionIdToBillingPlan } from "@/internal/billing/v2/execute/addPaddleTransactionIdToBillingPlan";
 import { executePaddleCheckoutAction } from "./executePaddleCheckoutAction";
 import { executePaddleSubscriptionAction } from "./executePaddleSubscriptionAction";
 import { executePaddleTransactionAction } from "./executePaddleTransactionAction";
@@ -15,7 +17,7 @@ export const executePaddleBillingPlan = async ({
 	billingContext,
 }: {
 	ctx: AutumnContext;
-	billingPlan: { paddle?: PaddleBillingPlan };
+	billingPlan: { paddle?: PaddleBillingPlan; autumn: AutumnBillingPlan };
 	billingContext: BillingContext;
 }): Promise<PaddleBillingPlanResult> => {
 	const paddlePlan = billingPlan.paddle;
@@ -26,18 +28,25 @@ export const executePaddleBillingPlan = async ({
 		env: ctx.env,
 	});
 
-	// Execute checkout action first if present (returns early with deferred result)
 	if (paddlePlan.checkoutAction) {
-		return executePaddleCheckoutAction({
+		const checkoutResult = await executePaddleCheckoutAction({
 			ctx,
 			paddleClient,
 			checkoutAction: paddlePlan.checkoutAction,
 		});
+
+		if (checkoutResult.providerInvoiceId) {
+			addPaddleTransactionIdToBillingPlan({
+				autumnBillingPlan: billingPlan.autumn,
+				paddleTransactionId: checkoutResult.providerInvoiceId,
+			});
+		}
+
+		return checkoutResult;
 	}
 
 	let result: PaddleBillingPlanResult = {};
 
-	// Execute subscription action
 	if (paddlePlan.subscriptionAction) {
 		const subscriptionResult = await executePaddleSubscriptionAction({
 			ctx,
@@ -47,7 +56,6 @@ export const executePaddleBillingPlan = async ({
 		result = { ...result, ...subscriptionResult };
 	}
 
-	// Execute transaction action (one-off charges)
 	if (paddlePlan.transactionAction) {
 		const transactionResult = await executePaddleTransactionAction({
 			ctx,
