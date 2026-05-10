@@ -1,8 +1,10 @@
-import type {
-	BillingContext,
-	BillingPlan,
-	BillingResult,
-	StripeBillingPlanResult,
+import {
+	type BillingContext,
+	type BillingPlan,
+	type BillingResult,
+	ProcessorType,
+	type ProviderBillingPlanResult,
+	type StripeBillingPlanResult,
 } from "@autumn/shared";
 import type { AutumnContext } from "@/honoUtils/HonoEnv";
 import { checkoutSessionLock } from "@/internal/billing/v2/actions/locks/checkoutSessionLock/checkoutSessionLock";
@@ -26,6 +28,40 @@ export const executeBillingPlan = async ({
 	checkoutLockParamsHash?: string;
 }): Promise<BillingResult> => {
 	const providerType = getOrgProviderType({ organization: ctx.org });
+
+	if (providerType === ProcessorType.Paddle) {
+		const providerResult: ProviderBillingPlanResult =
+			billingContext.skipBillingChanges
+				? {}
+				: ((await getProvider({ type: providerType }).executeBillingPlan({
+						ctx,
+						billingPlan,
+						billingContext,
+					})) as ProviderBillingPlanResult);
+
+		// Paddle deferred-on-webhook: don't run executeAutumnBillingPlan here.
+		// Task 5's webhook handlers will land the rows when the buyer pays.
+		if (providerResult.deferred) {
+			return { stripe: {}, provider: providerResult };
+		}
+
+		// Free plan / no-billing path: nothing was deferred, run the autumn plan
+		// so the customer_products + entitlement rows land immediately.
+		await executeAutumnBillingPlan({
+			ctx,
+			autumnBillingPlan: billingPlan.autumn,
+		});
+
+		await billingPlanToSendProductsUpdated({
+			ctx,
+			autumnBillingPlan: billingPlan.autumn,
+			billingContext,
+		});
+
+		return { stripe: {}, provider: providerResult };
+	}
+
+	// --- Stripe path (unchanged) ---
 	const stripeBillingResult: StripeBillingPlanResult =
 		billingContext.skipBillingChanges
 			? {}
