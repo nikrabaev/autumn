@@ -5,6 +5,7 @@ import {
 	type Organization,
 	type OrgConfig,
 	organizations,
+	type PaddleProcessorConfig,
 } from "@autumn/shared";
 import type { DrizzleCli } from "@server/db/initDrizzle.js";
 import {
@@ -260,6 +261,16 @@ export const createOrgResponse = ({
 				sandbox_project_id: revenueCatConnection.sandbox_project_id,
 				webhook_secret: revenueCatConnection.webhook_secret,
 				sandbox_webhook_secret: revenueCatConnection.sandbox_webhook_secret,
+			},
+			paddle: {
+				connected: org.paddle_connected ?? false,
+				env: env === AppEnv.Live ? "production" : "sandbox",
+				client_token:
+					(env === AppEnv.Live
+						? (org.paddle_config as PaddleProcessorConfig | null | undefined)
+								?.paddle_client_token
+						: (org.paddle_config as PaddleProcessorConfig | null | undefined)
+								?.sandbox_paddle_client_token) ?? null,
 			},
 		},
 

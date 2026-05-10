@@ -17,13 +17,17 @@ export const handleGetPaddleConfig = createRoute({
 			});
 		}
 
-		// Return sanitized config (mask API keys)
+		// Return sanitized config (mask API keys; never return raw secrets)
 		return c.json({
 			connected: ctx.org.paddle_connected ?? false,
 			has_api_key: Boolean(paddleConfig.api_key),
 			has_sandbox_api_key: Boolean(paddleConfig.sandbox_api_key),
 			has_webhook_secret: Boolean(paddleConfig.webhook_secret),
 			has_sandbox_webhook_secret: Boolean(paddleConfig.sandbox_webhook_secret),
+			has_client_token: Boolean(paddleConfig.paddle_client_token),
+			has_sandbox_client_token: Boolean(
+				paddleConfig.sandbox_paddle_client_token,
+			),
 		});
 	},
 });

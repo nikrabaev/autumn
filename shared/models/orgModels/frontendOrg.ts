@@ -59,6 +59,11 @@ export const FrontendOrgSchema = z.object({
 			webhook_secret: z.string().optional(),
 			sandbox_webhook_secret: z.string().optional(),
 		}),
+		paddle: z.object({
+			connected: z.boolean(),
+			env: z.enum(["sandbox", "production"]),
+			client_token: z.string().nullable(),
+		}),
 	}),
 });
 

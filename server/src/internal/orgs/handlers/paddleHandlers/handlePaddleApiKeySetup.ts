@@ -43,6 +43,10 @@ export const handlePaddleApiKeySetup = createRoute({
 			success_url: body.success_url ?? existing.success_url,
 			sandbox_success_url:
 				body.sandbox_success_url ?? existing.sandbox_success_url,
+			paddle_client_token:
+				body.paddle_client_token ?? existing.paddle_client_token,
+			sandbox_paddle_client_token:
+				body.sandbox_paddle_client_token ?? existing.sandbox_paddle_client_token,
 		};
 
 		// Validate only the keys that actually changed in this request,
@@ -76,6 +80,20 @@ export const handlePaddleApiKeySetup = createRoute({
 				code: ErrCode.InvalidRequest,
 				statusCode: 400,
 			});
+		}
+
+		// client_token is optional but required for the demo / browser to drive
+		// Paddle.js. Soft-warn so existing connected orgs without a token keep
+		// working.
+		if (liveReady && !merged.paddle_client_token) {
+			ctx.logger.warn(
+				`Paddle live connected for org ${ctx.org.id} but no paddle_client_token configured; browser checkout (Paddle.js) will not work without it`,
+			);
+		}
+		if (sandboxReady && !merged.sandbox_paddle_client_token) {
+			ctx.logger.warn(
+				`Paddle sandbox connected for org ${ctx.org.id} but no sandbox_paddle_client_token configured; browser checkout (Paddle.js) will not work without it`,
+			);
 		}
 
 		await ctx.db
