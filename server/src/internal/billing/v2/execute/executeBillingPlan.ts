@@ -39,14 +39,16 @@ export const executeBillingPlan = async ({
 						billingContext,
 					})) as ProviderBillingPlanResult);
 
-		// Paddle deferred-on-webhook: don't run executeAutumnBillingPlan here.
-		// Task 5's webhook handlers will land the rows when the buyer pays.
-		if (providerResult.deferred) {
-			return { stripe: {}, provider: providerResult };
-		}
-
-		// Free plan / no-billing path: nothing was deferred, run the autumn plan
-		// so the customer_products + entitlement rows land immediately.
+		// Always land the autumn rows. The Paddle path stamps the transaction id
+		// onto each insertCustomerProducts row (via addPaddleTransactionIdToBillingPlan
+		// inside executePaddleBillingPlan), so the subscription.created webhook
+		// handler can correlate by processor.id == transactionId and refine the
+		// row to processor.id = subscriptionId once the buyer pays.
+		//
+		// NOTE: this means the cusProduct is visible to the customer immediately
+		// at attach time — before payment. That mirrors the autumn behaviour for
+		// Stripe deferred attaches today and keeps the demo flow working. A
+		// stricter "scheduled until paid" status is a follow-up.
 		await executeAutumnBillingPlan({
 			ctx,
 			autumnBillingPlan: billingPlan.autumn,
