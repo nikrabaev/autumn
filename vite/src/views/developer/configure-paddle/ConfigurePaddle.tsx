@@ -23,16 +23,19 @@ import { useAxiosInstance } from "@/services/useAxiosInstance";
 import { useEnv } from "@/utils/envUtils";
 import { getBackendErr } from "@/utils/genUtils";
 import LoadingScreen from "@/views/general/LoadingScreen";
+import {
+	buildPaddleConfigPayload,
+	type PaddleConfigField,
+} from "./buildPaddleConfigPayload";
+
+type DialogState = { field: PaddleConfigField; value: string } | null;
 
 export const ConfigurePaddle = () => {
 	const { paddleConfig, isLoading, refetch } = usePaddleConfigQuery();
 	const axiosInstance = useAxiosInstance();
 	const env = useEnv();
 
-	const [showApiKeyDialog, setShowApiKeyDialog] = useState(false);
-	const [showWebhookSecretDialog, setShowWebhookSecretDialog] = useState(false);
-	const [apiKeyInput, setApiKeyInput] = useState("");
-	const [webhookSecretInput, setWebhookSecretInput] = useState("");
+	const [dialog, setDialog] = useState<DialogState>(null);
 	const [saving, setSaving] = useState(false);
 
 	const isLive = env === "live";
@@ -40,51 +43,103 @@ export const ConfigurePaddle = () => {
 		? "https://vendors.paddle.com"
 		: "https://sandbox-vendors.paddle.com";
 
-	const hasApiKey = isLive
-		? paddleConfig?.has_api_key
-		: paddleConfig?.has_sandbox_api_key;
+	const has = {
+		api_key: isLive
+			? paddleConfig?.has_api_key
+			: paddleConfig?.has_sandbox_api_key,
+		webhook_secret: isLive
+			? paddleConfig?.has_webhook_secret
+			: paddleConfig?.has_sandbox_webhook_secret,
+		client_token: isLive
+			? paddleConfig?.has_client_token
+			: paddleConfig?.has_sandbox_client_token,
+	} as const;
 
-	const hasWebhookSecret = isLive
-		? paddleConfig?.has_webhook_secret
-		: paddleConfig?.has_sandbox_webhook_secret;
-
-	const handleSaveApiKey = async () => {
-		if (!apiKeyInput.trim()) return;
-
-		setSaving(true);
-		try {
-			const payload = isLive
-				? { api_key: apiKeyInput }
-				: { sandbox_api_key: apiKeyInput };
-
-			await axiosInstance.post("/v1/organization/paddle", payload);
-			await refetch();
-			setShowApiKeyDialog(false);
-			setApiKeyInput("");
-			toast.success("Paddle API key saved");
-		} catch (error) {
-			toast.error(getBackendErr(error, "Failed to save API key"));
-		} finally {
-			setSaving(false);
-		}
+	const labelFor = (field: PaddleConfigField) => {
+		const sandboxPrefix = isLive ? "" : "Sandbox ";
+		return field === "api_key"
+			? `${sandboxPrefix}API Key`
+			: field === "webhook_secret"
+				? `${sandboxPrefix}Webhook Secret`
+				: `${sandboxPrefix}Client Token`;
 	};
 
-	const handleSaveWebhookSecret = async () => {
-		if (!webhookSecretInput.trim()) return;
+	const placeholderFor = (field: PaddleConfigField) =>
+		field === "api_key"
+			? "pdl_..."
+			: field === "webhook_secret"
+				? "pdl_ntfset_..."
+				: isLive
+					? "live_..."
+					: "test_...";
 
+	const dialogDescription = (field: PaddleConfigField) => {
+		if (field === "client_token") {
+			return (
+				<>
+					Enter the {isLive ? "live" : "sandbox"} client-side token from the{" "}
+					<a
+						href={`${dashboardUrl}/authentication`}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="underline text-primary"
+					>
+						Paddle dashboard
+					</a>
+					. This is the public token used by @paddle/paddle-js in the browser.
+					It is NOT your API key.
+				</>
+			);
+		}
+		if (field === "webhook_secret") {
+			return (
+				<>
+					Enter the webhook signing secret from your{" "}
+					<a
+						href={`${dashboardUrl}/notifications`}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="underline text-primary"
+					>
+						Paddle notification settings
+					</a>
+					.
+				</>
+			);
+		}
+		return (
+			<>
+				Enter your {isLive ? "live" : "sandbox"} API key from the{" "}
+				<a
+					href={`${dashboardUrl}/authentication`}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="underline text-primary"
+				>
+					Paddle dashboard
+				</a>
+				.
+			</>
+		);
+	};
+
+	const handleSave = async () => {
+		if (!dialog || !dialog.value.trim()) return;
 		setSaving(true);
 		try {
-			const payload = isLive
-				? { webhook_secret: webhookSecretInput }
-				: { sandbox_webhook_secret: webhookSecretInput };
-
+			const payload = buildPaddleConfigPayload({
+				field: dialog.field,
+				isLive,
+				value: dialog.value,
+			});
 			await axiosInstance.post("/v1/organization/paddle", payload);
 			await refetch();
-			setShowWebhookSecretDialog(false);
-			setWebhookSecretInput("");
-			toast.success("Webhook secret saved");
+			setDialog(null);
+			toast.success(`${labelFor(dialog.field)} saved`);
 		} catch (error) {
-			toast.error(getBackendErr(error, "Failed to save webhook secret"));
+			toast.error(
+				getBackendErr(error, `Failed to save ${labelFor(dialog.field)}`),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -95,6 +150,12 @@ export const ConfigurePaddle = () => {
 	const statusDescription = paddleConfig?.connected
 		? "Your Paddle account is connected."
 		: "Connect your Paddle account to start accepting payments via Paddle.";
+
+	const fields: PaddleConfigField[] = [
+		"api_key",
+		"webhook_secret",
+		"client_token",
+	];
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -116,123 +177,58 @@ export const ConfigurePaddle = () => {
 					</CardHeader>
 
 					<CardContent className="flex flex-col gap-4">
-						<div className="flex flex-col gap-1">
-							<FormLabel>
-								<span className="text-t2">
-									{isLive ? "API Key" : "Sandbox API Key"}
-								</span>
-							</FormLabel>
-							<div className="flex items-center gap-2">
-								<span className="text-sm text-t3">
-									{hasApiKey ? "Configured" : "Not configured"}
-								</span>
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => setShowApiKeyDialog(true)}
-								>
-									{hasApiKey ? "Update" : "Add"}
-								</Button>
+						{fields.map((field) => (
+							<div key={field} className="flex flex-col gap-1">
+								<FormLabel>
+									<span className="text-t2">{labelFor(field)}</span>
+								</FormLabel>
+								<div className="flex items-center gap-2">
+									<span className="text-sm text-t3">
+										{has[field] ? "Configured" : "Not configured"}
+									</span>
+									<Button
+										variant="secondary"
+										size="sm"
+										onClick={() => setDialog({ field, value: "" })}
+									>
+										{has[field] ? "Update" : "Add"}
+									</Button>
+								</div>
 							</div>
-						</div>
-
-						<div className="flex flex-col gap-1">
-							<FormLabel>
-								<span className="text-t2">
-									{isLive ? "Webhook Secret" : "Sandbox Webhook Secret"}
-								</span>
-							</FormLabel>
-							<div className="flex items-center gap-2">
-								<span className="text-sm text-t3">
-									{hasWebhookSecret ? "Configured" : "Not configured"}
-								</span>
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => setShowWebhookSecretDialog(true)}
-								>
-									{hasWebhookSecret ? "Update" : "Add"}
-								</Button>
-							</div>
-						</div>
+						))}
 					</CardContent>
 				</Card>
 			</div>
 
-			<Dialog open={showApiKeyDialog} onOpenChange={setShowApiKeyDialog}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>
-							{isLive ? "Paddle API Key" : "Paddle Sandbox API Key"}
-						</DialogTitle>
-						<DialogDescription>
-							Enter your {isLive ? "live" : "sandbox"} API key from the{" "}
-							<a
-								href={`${dashboardUrl}/authentication`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="underline text-primary"
-							>
-								Paddle dashboard
-							</a>
-							.
-						</DialogDescription>
-					</DialogHeader>
-					<Input
-						value={apiKeyInput}
-						onChange={(e) => setApiKeyInput(e.target.value)}
-						placeholder="pdl_..."
-						type="password"
-					/>
-					<DialogFooter>
-						<Button
-							variant="primary"
-							onClick={handleSaveApiKey}
-							isLoading={saving}
-							disabled={!apiKeyInput.trim()}
-						>
-							Save
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-
 			<Dialog
-				open={showWebhookSecretDialog}
-				onOpenChange={setShowWebhookSecretDialog}
+				open={dialog !== null}
+				onOpenChange={(open) => !open && setDialog(null)}
 			>
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>
-							{isLive
-								? "Paddle Webhook Secret"
-								: "Paddle Sandbox Webhook Secret"}
+							{dialog ? `Paddle ${labelFor(dialog.field)}` : ""}
 						</DialogTitle>
 						<DialogDescription>
-							Enter the webhook signing secret from your{" "}
-							<a
-								href={`${dashboardUrl}/notifications`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="underline text-primary"
-							>
-								Paddle notification settings
-							</a>
-							.
+							{dialog ? dialogDescription(dialog.field) : null}
 						</DialogDescription>
 					</DialogHeader>
 					<Input
-						value={webhookSecretInput}
-						onChange={(e) => setWebhookSecretInput(e.target.value)}
-						placeholder="pdl_ntfset_..."
-						type="password"
+						value={dialog?.value ?? ""}
+						onChange={(e) =>
+							setDialog((prev) =>
+								prev ? { ...prev, value: e.target.value } : prev,
+							)
+						}
+						placeholder={dialog ? placeholderFor(dialog.field) : ""}
+						type={dialog?.field === "client_token" ? "text" : "password"}
 					/>
 					<DialogFooter>
 						<Button
 							variant="primary"
-							onClick={handleSaveWebhookSecret}
+							onClick={handleSave}
 							isLoading={saving}
-							disabled={!webhookSecretInput.trim()}
+							disabled={!dialog?.value.trim()}
 						>
 							Save
 						</Button>

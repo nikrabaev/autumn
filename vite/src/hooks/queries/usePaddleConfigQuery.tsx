@@ -8,6 +8,8 @@ interface PaddleConfig {
 	has_sandbox_api_key: boolean;
 	has_webhook_secret: boolean;
 	has_sandbox_webhook_secret: boolean;
+	has_client_token: boolean;
+	has_sandbox_client_token: boolean;
 }
 
 export const usePaddleConfigQuery = () => {
