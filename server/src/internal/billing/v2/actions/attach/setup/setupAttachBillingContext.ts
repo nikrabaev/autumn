@@ -121,8 +121,11 @@ export const setupAttachBillingContext = async ({
 			isTransitionFromFree &&
 			hasPaidRecurringSubscription);
 
-	const skipBillingFetching =
-		orgDisableStripeWrites({ ctx }) || params.no_billing_changes === true;
+	// For Paddle orgs orgDisableStripeWrites returns true — but we still need
+	// to fetch the Paddle context and evaluate Paddle billing changes. Honour
+	// only the explicit user opt-out here. The Stripe path still suppresses its
+	// own work via orgDisableStripeWrites below.
+	const skipBillingFetching = params.no_billing_changes === true;
 
 	const skipBillingChanges =
 		skipBillingFetching || params.processor_subscription_id !== undefined;
@@ -166,7 +169,8 @@ export const setupAttachBillingContext = async ({
 					contextOverride,
 					params,
 					newBillingSubscription: shouldForceNewSubscription,
-					skipBillingFetching,
+					skipBillingFetching:
+						skipBillingFetching || orgDisableStripeWrites({ ctx }),
 				});
 
 	const featureQuantities = setupFeatureQuantitiesContext({
