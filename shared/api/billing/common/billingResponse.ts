@@ -18,6 +18,39 @@ export const BillingResponseRequiredActionSchema = z.object({
 	}),
 });
 
+export const PaddleCheckoutResponseSchema = z.object({
+	transaction_id: z.string().meta({
+		description:
+			"The Paddle transaction ID. Pass to Paddle.Checkout.open({ transactionId }) to render the inline overlay.",
+	}),
+	items: z
+		.array(
+			z.object({
+				price_id: z.string().meta({
+					description: "The Paddle price ID.",
+				}),
+				quantity: z.number().int().meta({
+					description: "Quantity of this line item.",
+				}),
+			}),
+		)
+		.meta({
+			description:
+				"Items in the transaction. Useful when constructing inline checkouts without a transaction ID.",
+		}),
+	customer: z
+		.object({
+			email: z.string().meta({
+				description: "The buyer's email; pre-fills the Paddle overlay.",
+			}),
+		})
+		.meta({
+			description: "Customer info to pre-fill the overlay.",
+		}),
+});
+
+export type PaddleCheckoutResponse = z.infer<typeof PaddleCheckoutResponseSchema>;
+
 export const BillingResponseSchema = z.object({
 	customer_id: z.string().meta({ description: "The ID of the customer." }),
 	entity_id: z.string().optional().meta({
@@ -60,6 +93,10 @@ export const BillingResponseSchema = z.object({
 	required_action: BillingResponseRequiredActionSchema.optional().meta({
 		description:
 			"Details about any action required to complete the payment. Present when the payment could not be processed automatically.",
+	}),
+	paddle_checkout: PaddleCheckoutResponseSchema.optional().meta({
+		description:
+			"Paddle-specific checkout payload. Present only when the org's billing_provider is 'paddle' and a transaction was created.",
 	}),
 });
 

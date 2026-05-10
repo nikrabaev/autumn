@@ -121,6 +121,10 @@ export const PaddleProcessorConfigSchema = z.object({
 	sandbox_webhook_secret: z.string().optional(),
 	success_url: z.string().optional(),
 	sandbox_success_url: z.string().optional(),
+	// Public client-side token for @paddle/paddle-js (live)
+	paddle_client_token: z.string().optional(),
+	// Public client-side token for @paddle/paddle-js (sandbox)
+	sandbox_paddle_client_token: z.string().optional(),
 });
 
 export const UpsertPaddleProcessorConfigSchema = z.object({
@@ -128,7 +132,21 @@ export const UpsertPaddleProcessorConfigSchema = z.object({
 	sandbox_api_key: z.string().min(8).optional(),
 	webhook_secret: z.string().min(8).optional(),
 	sandbox_webhook_secret: z.string().min(8).optional(),
+	paddle_client_token: z.string().min(8).optional(),
+	sandbox_paddle_client_token: z.string().min(8).optional(),
 });
+
+/**
+ * Sanitized Paddle config exposed via GET /organization.
+ * Contains ONLY the public client token + env. Never the api_key or webhook_secret.
+ */
+export const PaddlePublicConfigSchema = z.object({
+	connected: z.boolean(),
+	env: z.enum(["sandbox", "production"]),
+	client_token: z.string().nullable(),
+});
+
+export type PaddlePublicConfig = z.infer<typeof PaddlePublicConfigSchema>;
 
 /**
  * Container for all processor configurations at organization level
