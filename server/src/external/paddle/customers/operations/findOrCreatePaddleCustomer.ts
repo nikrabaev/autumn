@@ -71,11 +71,21 @@ export const findOrCreatePaddleCustomer = async ({
 		logger.info(
 			`Creating new Paddle customer for autumn customer ${customer.id ?? customer.internal_id}`,
 		);
-		const created = (await client.customers.create({
-			email,
-			name: customer.name ?? undefined,
-		})) as PaddleCustomer;
-		paddleCustomer = { id: created.id };
+		try {
+			const created = (await client.customers.create({
+				email,
+				name: customer.name ?? undefined,
+			})) as PaddleCustomer;
+			paddleCustomer = { id: created.id };
+		} catch (err) {
+			const detail =
+				(err as { error?: unknown; message?: string }).error ??
+				(err as { message?: string }).message;
+			logger.error(
+				`Paddle customers.create failed for email=${email}: ${JSON.stringify(detail)}`,
+			);
+			throw err;
+		}
 	}
 
 	// 2. Persist on autumn customer
