@@ -42,6 +42,7 @@ import { migrationJobs } from "../models/migrationModels/migrationJobTable.js";
 import { organizationsRelations } from "../models/orgModels/orgRelations.js";
 import { organizations } from "../models/orgModels/orgTable.js";
 import { metadata } from "../models/otherModels/metadataTable.js";
+import { paddleWebhookEvents } from "../models/paddleModels/paddleWebhookEventTable.js";
 import { revenuecatMappings } from "../models/processorModels/revenuecatModels/revenuecatMappingsTable.js";
 import { vercelResources } from "../models/processorModels/vercelModels/vercelResourcesTable.js";
 // Product Relations
@@ -124,6 +125,7 @@ export {
 	schedulePhases,
 	vercelResources,
 	revenuecatMappings as revcatMappings,
+	paddleWebhookEvents,
 	scheduledSubscriptionChanges,
 	// Auth
 	user,

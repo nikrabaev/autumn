@@ -56,6 +56,8 @@ export * from "./models/cusModels/billingControls/purchaseLimitInterval";
 export * from "./models/cusModels/cusModels";
 // Processor Models
 export * from "./models/processorModels/processorModels";
+// Paddle Models
+export * from "./models/paddleModels/paddleWebhookEventTable";
 export { schemas };
 
 // Cus response

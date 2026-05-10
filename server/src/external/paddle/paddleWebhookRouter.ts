@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { HonoEnv } from "@/honoUtils/HonoEnv";
 import { OrgService } from "@/internal/orgs/OrgService";
 import { verifyPaddleWebhook } from "./paddleWebhookSignature";
+import { markPaddleEventProcessed } from "./webhookEvents/markPaddleEventProcessed";
 import { handlePaddleSubscriptionCanceled } from "./webhookHandlers/handlePaddleSubscriptionCanceled";
 import { handlePaddleSubscriptionCreated } from "./webhookHandlers/handlePaddleSubscriptionCreated";
 import { handlePaddleSubscriptionUpdated } from "./webhookHandlers/handlePaddleSubscriptionUpdated";
@@ -55,6 +56,27 @@ paddleWebhookRouter.post("/webhooks/paddle/:orgId/:env", async (c) => {
 		eventType: event.eventType,
 		notificationId: event.notificationId,
 	});
+
+	// Idempotency gate: drop redeliveries before any handler runs. Paddle may
+	// retry up to 5xx for ~3 days; we keep one row per notification_id (or
+	// eventId fallback for sandbox simulator events that lack a notificationId).
+	const dedupKey = event.notificationId ?? event.eventId;
+	if (!dedupKey) {
+		ctx.logger.warn("Paddle webhook missing notificationId and eventId; skipping");
+		return c.json({ received: true });
+	}
+	const isNew = await markPaddleEventProcessed({
+		db: ctx.db,
+		notificationId: dedupKey,
+		eventType: event.eventType,
+		orgId: organization.id,
+	});
+	if (!isNew) {
+		ctx.logger.info(
+			`Paddle webhook ${event.eventType} ${dedupKey} already processed; skipping`,
+		);
+		return c.json({ received: true });
+	}
 
 	switch (event.eventType) {
 		case EventName.SubscriptionCreated:
