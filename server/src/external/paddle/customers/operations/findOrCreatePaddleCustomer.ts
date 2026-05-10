@@ -78,11 +78,15 @@ export const findOrCreatePaddleCustomer = async ({
 			})) as PaddleCustomer;
 			paddleCustomer = { id: created.id };
 		} catch (err) {
-			const detail =
-				(err as { error?: unknown; message?: string }).error ??
-				(err as { message?: string }).message;
+			const apiErr = err as {
+				code?: string;
+				detail?: string;
+				type?: string;
+				errors?: Array<{ field?: string; message?: string }>;
+				documentationUrl?: string;
+			};
 			logger.error(
-				`Paddle customers.create failed for email=${email}: ${JSON.stringify(detail)}`,
+				`Paddle customers.create failed for email=${email}: code=${apiErr.code} type=${apiErr.type} detail=${apiErr.detail} fieldErrors=${JSON.stringify(apiErr.errors)} docs=${apiErr.documentationUrl}`,
 			);
 			throw err;
 		}
