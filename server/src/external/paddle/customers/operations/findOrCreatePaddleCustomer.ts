@@ -71,25 +71,14 @@ export const findOrCreatePaddleCustomer = async ({
 		logger.info(
 			`Creating new Paddle customer for autumn customer ${customer.id ?? customer.internal_id}`,
 		);
-		try {
-			const created = (await client.customers.create({
-				email,
-				name: customer.name ?? undefined,
-			})) as PaddleCustomer;
-			paddleCustomer = { id: created.id };
-		} catch (err) {
-			const apiErr = err as {
-				code?: string;
-				detail?: string;
-				type?: string;
-				errors?: Array<{ field?: string; message?: string }>;
-				documentationUrl?: string;
-			};
-			logger.error(
-				`Paddle customers.create failed for email=${email}: code=${apiErr.code} type=${apiErr.type} detail=${apiErr.detail} fieldErrors=${JSON.stringify(apiErr.errors)} docs=${apiErr.documentationUrl}`,
-			);
-			throw err;
-		}
+		// Paddle requires a non-blank `name` (see docs/v1/errors/shared/bad_request,
+		// "notblank" tag). Fall back to email when the autumn customer has none.
+		const paddleName = customer.name?.trim() || email;
+		const created = (await client.customers.create({
+			email,
+			name: paddleName,
+		})) as PaddleCustomer;
+		paddleCustomer = { id: created.id };
 	}
 
 	// 2. Persist on autumn customer
