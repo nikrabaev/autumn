@@ -12,7 +12,7 @@ import type { AutumnContext } from "@/honoUtils/HonoEnv";
 // and reconciled via subscription update + invoice items, not via the initial
 // transaction line items. Keep this in sync with executePaddleCheckoutAction.
 export const buildPaddleCheckoutAction = ({
-	ctx,
+	ctx: _ctx,
 	billingContext,
 	autumnBillingPlan,
 }: {
@@ -41,12 +41,6 @@ export const buildPaddleCheckoutAction = ({
 		const prices: Array<{ id: string; config: unknown }> =
 			cpAny.fullProduct?.prices ??
 			(cpAny.customer_prices ?? []).map((cp) => cp.price);
-
-		ctx.logger?.info(
-			`[buildPaddleCheckoutAction] product=${productId} priceShape=${
-				cpAny.fullProduct?.prices ? "fullProduct" : "customer_prices"
-			} pricesCount=${prices.length} samplePrice=${JSON.stringify(prices[0])}`,
-		);
 
 		for (const price of prices) {
 			const paddlePriceId = (price.config as { paddle_price_id?: string })
