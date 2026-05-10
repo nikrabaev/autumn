@@ -17,13 +17,10 @@ import {
 import { useOrg } from "@/hooks/common/useOrg";
 import { useAxiosInstance } from "@/services/useAxiosInstance";
 import { getBackendErr } from "@/utils/genUtils";
-
-type Provider = "stripe" | "paddle";
-
-const PROVIDER_LABELS: Record<Provider, string> = {
-	stripe: "Stripe",
-	paddle: "Paddle",
-};
+import {
+	type BillingProvider,
+	getBillingProviderSelectorState,
+} from "./getBillingProviderSelectorState";
 
 export const BillingProviderSelector = () => {
 	const { org, mutate } = useOrg();
@@ -32,19 +29,9 @@ export const BillingProviderSelector = () => {
 
 	if (!org) return null;
 
-	const current = (org.billing_provider as Provider | null) ?? "stripe";
-
-	const options: { value: Provider; connected: boolean }[] = [
-		{ value: "stripe", connected: org.stripe_connected ?? false },
-		{ value: "paddle", connected: org.paddle_connected ?? false },
-	];
-
-	const connectedCount = options.filter((o) => o.connected).length;
-	if (connectedCount < 2) {
-		// Selector is only useful when at least two providers are configured.
-		// Otherwise the active provider is determined by which one is connected.
-		return null;
-	}
+	const { current, disabled, options, hint } = getBillingProviderSelectorState({
+		org,
+	});
 
 	const handleChange = async (next: string) => {
 		if (next === current) return;
@@ -54,7 +41,8 @@ export const BillingProviderSelector = () => {
 				provider: next,
 			});
 			await mutate();
-			toast.success(`Active billing provider: ${PROVIDER_LABELS[next as Provider]}`);
+			const label = options.find((o) => o.value === next)?.label ?? next;
+			toast.success(`Active billing provider: ${label}`);
 		} catch (error) {
 			toast.error(getBackendErr(error, "Failed to switch billing provider"));
 		} finally {
@@ -72,8 +60,12 @@ export const BillingProviderSelector = () => {
 					the other.
 				</CardDescription>
 			</CardHeader>
-			<CardContent>
-				<Select value={current} onValueChange={handleChange} disabled={saving}>
+			<CardContent className="flex flex-col gap-2">
+				<Select
+					value={current}
+					onValueChange={(v) => handleChange(v as BillingProvider)}
+					disabled={saving || disabled}
+				>
 					<SelectTrigger className="w-[240px]">
 						<SelectValue />
 					</SelectTrigger>
@@ -84,12 +76,13 @@ export const BillingProviderSelector = () => {
 								value={opt.value}
 								disabled={!opt.connected}
 							>
-								{PROVIDER_LABELS[opt.value]}
+								{opt.label}
 								{!opt.connected && " (not connected)"}
 							</SelectItem>
 						))}
 					</SelectContent>
 				</Select>
+				{hint && <p className="text-sm text-t3">{hint}</p>}
 			</CardContent>
 		</Card>
 	);
